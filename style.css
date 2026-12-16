@@ -59,7 +59,9 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .marquee{background:var(--red);color:#fff;overflow:hidden;padding:14px 0;white-space:nowrap}
 .marquee div{display:inline-flex;animation:mq 38s linear infinite}
 .marquee span{font-family:var(--disp);font-weight:800;font-size:clamp(26px,3.4vw,44px);text-transform:uppercase;line-height:1;padding:0 .55em;display:flex;align-items:center;gap:1.1em}
-.marquee span::after{content:"";width:.32em;height:.32em;border-radius:50%;background:#fff}
+.marquee span::after{content:"";width:.32em;height:.32em;border-radius:50%;background:#fff;flex:none}
+.marquee b{font-weight:inherit}
+.marquee img{display:block;height:clamp(26px,3vw,40px);width:auto;max-width:clamp(110px,14vw,190px);object-fit:contain;filter:brightness(0) invert(1)}
 @keyframes mq{to{transform:translateX(-50%)}}
 
 /* sections */

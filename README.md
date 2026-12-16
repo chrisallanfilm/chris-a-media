@@ -36,7 +36,9 @@ Add a row. Only the first two columns are needed:
 3. In the same window, pick the `work` tab and "Comma-separated values (.csv)", copy the link, and paste it into `config.js` after `sheet:`.
    Then pick the `clients` tab and CSV, copy that link, and paste it after `clients:`.
 Edits then show on the live site within a few minutes, with no re-upload. Add or delete a row
-in the clients tab and the red strip follows.
+in the clients tab and the red strip follows. A client shows as its logo when there's a matching
+file in the logos folder ("General Mills" -> logos/general-mills.svg or .png), and as its name otherwise.
+To use a different file or an image link, add a column headed `logo` to the clients tab.
 
 ## Look and motion (config.js)
 - `clients`: the CSV link of the clients tab (empty reads clients.csv). `marquee` is only a backup if that list can't load.

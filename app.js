@@ -244,17 +244,37 @@ addEventListener('scroll', solid, {passive: true}); solid();
 }
 
 // Scrolling strip of clients, from the clients list (a tab in your Google Sheet, or clients.csv).
+// Each client shows as its logo when there's a logo file for it, and as its name otherwise.
+// Logo files go in the logos folder, named after the client: "General Mills" -> logos/general-mills.svg
+// (or .png). A "logo" column in the clients list can point to a different file or a full image link.
 function strip(list) {
-  const words = list.map(w => `<span>${esc(w)}</span>`).join('');
-  $('mq').innerHTML = words + words + words + words;
+  const one = list.map(c => {
+    const name = typeof c === 'string' ? c : c.name, logo = typeof c === 'string' ? '' : c.logo;
+    const srcs = logo ? [logo] : (PV ? [] : ['svg', 'png'].map(x => `logos/${slug(name)}.${x}`));
+    return `<span data-src="${esc(srcs.join(' '))}"><b>${esc(name)}</b></span>`;
+  }).join('');
+  const box = $('mq');
+  box.innerHTML = one + one + one + one;
+  box.querySelectorAll('span[data-src]').forEach(sp => {
+    const srcs = sp.dataset.src.split(' ').filter(Boolean);
+    const next = () => {
+      const u = srcs.shift(); if (!u) return;
+      const im = new Image();
+      im.alt = sp.textContent;
+      im.onload = () => { sp.classList.add('logo'); sp.replaceChildren(im); };
+      im.onerror = next;
+      im.src = u;
+    };
+    next();
+  });
 }
 async function clients() {
   let text = '';
   try { text = PV ? PV.__clients : await (await fetch(S.clients || 'clients.csv', {cache: 'no-store'})).text(); } catch {}
   const rows = parseCSV(text || '');
   const h = (rows[0] || []).map(x => x.trim().toLowerCase());
-  const c = Math.max(0, h.indexOf('client'));
-  const list = rows.slice(1).map(r => (r[c] || '').trim()).filter(Boolean);
+  const c = Math.max(0, h.indexOf('client')), l = h.indexOf('logo');
+  const list = rows.slice(1).map(r => ({name: (r[c] || '').trim(), logo: l < 0 ? '' : (r[l] || '').trim()})).filter(x => x.name);
   if (list.length) strip(list);
 }
 strip(S.marquee || []);

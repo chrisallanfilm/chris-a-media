@@ -134,7 +134,7 @@ function hero() {
   if (MOTION && !still && f.src.kind === 'vimeo') {
     const h = f.h || f.src.h;
     const v = document.createElement('iframe');
-    v.className = 'bgv'; v.title = ''; v.style.scale = +S.heroZoom || 1; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.allow = 'autoplay';
+    v.className = 'bgv'; v.title = ''; v.style.setProperty('--z', +S.heroZoom || 1); v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.allow = 'autoplay';
     v.src = `https://player.vimeo.com/video/${f.src.id}?${h ? 'h=' + h + '&' : ''}background=1&muted=1&loop=1&dnt=1`;
     v.onload = () => setTimeout(() => v.classList.add('on'), 1800);
     box.append(v);

@@ -17,7 +17,7 @@ This only works once the sheet is published to the web and its links are pasted 
 `config.js` (see "Hooking up the Google Sheet" below). After that, you edit the sheet and the
 site follows within a few minutes. Nothing to do on GitHub.
 
-**B. The files right here on GitHub:** `work.csv` (your videos) and `clients.csv` (the red strip).
+**B. The files right here on GitHub:** `work.csv` (your videos) and `clients.csv` (the strip of clients).
 The site uses these whenever `config.js` has no sheet link. To edit one:
 1. Click the file name.
 2. Click the pencil icon (Edit this file) at the top right.
@@ -49,7 +49,7 @@ Add one row to the work list. Only the first two columns are required.
 
 ---
 
-## Add a client to the red strip
+## Add a client to the strip
 
 Add one row with the client's name to the clients list (the `clients` tab of the sheet, or
 `clients.csv` here). Delete a row to take a client off. The name shows in the strip right away.
@@ -57,18 +57,14 @@ Add one row with the client's name to the clients list (the `clients` tab of the
 ## Add a client's logo
 
 1. Get the logo file. SVG is best; a PNG with a transparent background works too.
-   Color is fine. The site turns every logo white and makes them all the same height.
+   Send the normal full-color logo. The site redraws every logo in the strip's grays, keeping
+   the light and dark parts (so the BMW circle still shows its quarters), and sizes them to match.
 2. Name the file after the client, in lowercase, with dashes instead of spaces:
    - General Mills → `general-mills.svg`
    - JetBlue → `jetblue.png`
    - Bribe.GG → `bribe-gg.svg` (dots and other symbols become dashes too)
 3. On GitHub, open the `logos` folder, click **Add file** → **Upload files**, drag the file in,
    and click **Commit changes**.
-
-**Logos that turn into a blob in white** (like BMW, where everything inside the circle would
-fill in): either use the brand's one-color or "reversed" version of the logo, which keeps the
-lines and gaps, or keep the logo's own colors by adding `-color` to the file name:
-`bmw-color.png`. A `-color` logo shows exactly as the file looks.
 
 That's it. The client's name in the strip switches to the logo. If the name stays, check that the
 file name matches the client's name exactly as the rule above says.

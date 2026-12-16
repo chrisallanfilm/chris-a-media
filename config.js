@@ -12,7 +12,7 @@ window.SITE = {
     // ['TikTok', 'https://www.tiktok.com/@yourhandle'],
   ],
 
-  // Clients in the red strip under the top of the page. Paste the "Publish to web" CSV link
+  // Clients in the strip under the top of the page. Paste the "Publish to web" CSV link
   // of your sheet's clients tab between the quotes. Leave it empty ('') and the site reads
   // clients.csv from this folder instead.
   clients: '',

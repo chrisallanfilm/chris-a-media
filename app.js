@@ -246,12 +246,41 @@ addEventListener('scroll', solid, {passive: true}); solid();
 // Scrolling strip of clients, from the clients list (a tab in your Google Sheet, or clients.csv).
 // Each client shows as its logo when there's a logo file for it, and as its name otherwise.
 // Logo files go in the logos folder, named after the client: "General Mills" -> logos/general-mills.svg
-// (or .png). Name it general-mills-color.svg to keep its own colors instead of turning it white.
-// A "logo" column in the clients list can point to a different file or a full image link.
+// (or .png). Send the normal full-color file: the site redraws every logo in the strip's grays,
+// keeping the light and dark parts, so they all match. A "logo" column in the clients list can
+// point to a different file or a full image link.
+const DARK = [44, 41, 38], LIGHT = [226, 220, 210];
+function toGray(im) {
+  const k = Math.min(1, 160 / im.naturalHeight, 800 / im.naturalWidth);
+  const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, w, h);
+  let d; try { d = cx.getImageData(0, 0, w, h); } catch { return null; }
+  const p = d.data, n = w * h, lum = i => (0.2126 * p[i] + 0.7152 * p[i+1] + 0.0722 * p[i+2]) / 255;
+  // A logo saved on a solid background (a JPG, say): clear the background from the edges inward.
+  const c0 = 0;
+  if (p[c0+3] > 200 && p[(w-1)*4+3] > 200 && p[(n-w)*4+3] > 200 && p[(n-1)*4+3] > 200) {
+    const r = p[0], g = p[1], bl = p[2], near = i => p[i+3] > 0 && Math.abs(p[i]-r) + Math.abs(p[i+1]-g) + Math.abs(p[i+2]-bl) < 60;
+    const st = []; for (let x = 0; x < w; x++) st.push(x, n - w + x); for (let y = 0; y < h; y++) st.push(y * w, y * w + w - 1);
+    while (st.length) { const q = st.pop(), i = q * 4; if (!near(i)) continue; p[i+3] = 0;
+      const x = q % w; if (x > 0) st.push(q - 1); if (x < w - 1) st.push(q + 1); if (q >= w) st.push(q - w); if (q < n - w) st.push(q + w); }
+  }
+  const L = []; for (let i = 0; i < p.length; i += 4) if (p[i+3] > 40) L.push(lum(i));
+  if (!L.length) return null;
+  L.sort((a, b) => a - b);
+  const lo = L[Math.floor(L.length * .02)], hi = L[Math.floor(L.length * .98)], one = hi - lo < .15;
+  for (let i = 0; i < p.length; i += 4) {
+    const t = one ? 1 : Math.min(1, Math.max(0, (lum(i) - lo) / (hi - lo)));
+    for (let j = 0; j < 3; j++) p[i+j] = DARK[j] + (LIGHT[j] - DARK[j]) * t;
+  }
+  cx.putImageData(d, 0, 0);
+  return cv.toDataURL('image/png');
+}
 function strip(list) {
   const one = list.map(c => {
     const name = typeof c === 'string' ? c : c.name, logo = typeof c === 'string' ? '' : c.logo;
-    const srcs = logo ? [logo] : (PV ? [] : ['.svg', '.png', '-color.svg', '-color.png'].map(x => `logos/${slug(name)}${x}`));
+    const pv = PV && (PV.__logos || {})[slug(name)];
+    const srcs = logo ? [logo] : PV ? (pv ? [pv] : []) : ['.svg', '.png'].map(x => `logos/${slug(name)}${x}`);
     return `<span data-src="${esc(srcs.join(' '))}"><b>${esc(name)}</b></span>`;
   }).join('');
   const box = $('mq');
@@ -262,7 +291,13 @@ function strip(list) {
       const u = srcs.shift(); if (!u) return;
       const im = new Image();
       im.alt = sp.textContent;
-      im.onload = () => { sp.classList.add('logo'); if (/-color\.\w+$/i.test(u)) im.className = 'asis'; sp.replaceChildren(im); };
+      im.onload = () => {
+        const g = toGray(im), out = new Image();
+        out.alt = im.alt;
+        if (g) out.src = g; else { out.src = u; out.className = 'raw'; }
+        if (im.naturalWidth / im.naturalHeight < 1.5) out.classList.add('sq');
+        sp.classList.add('logo'); sp.replaceChildren(out);
+      };
       im.onerror = next;
       im.src = u;
     };

@@ -56,7 +56,9 @@ Add one row with the client's name to the clients list (the `clients` tab of the
 
 ## Add a client's logo
 
-1. Get the logo file. SVG is best; a PNG with a transparent background works too.
+1. Get the logo file. SVG is best, then PNG, then JPG. A logo on a solid background
+   (a white or colored box) is fine: the site clears the background so the logo sits
+   straight on the dark strip.
    Send the normal full-color logo. The site redraws every logo in the strip's grays, keeping
    the light and dark parts (so the BMW circle still shows its quarters), and sizes them to match.
 2. Name the file after the client, in lowercase, with dashes instead of spaces:

@@ -256,31 +256,55 @@ function toGray(im) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, w, h);
   let d; try { d = cx.getImageData(0, 0, w, h); } catch { return null; }
-  const p = d.data, n = w * h, lum = i => (0.2126 * p[i] + 0.7152 * p[i+1] + 0.0722 * p[i+2]) / 255;
-  // A logo saved on a solid background (a JPG, say): clear the background from the edges inward.
-  const c0 = 0;
-  if (p[c0+3] > 200 && p[(w-1)*4+3] > 200 && p[(n-w)*4+3] > 200 && p[(n-1)*4+3] > 200) {
-    const r = p[0], g = p[1], bl = p[2], near = i => p[i+3] > 0 && Math.abs(p[i]-r) + Math.abs(p[i+1]-g) + Math.abs(p[i+2]-bl) < 60;
-    const st = []; for (let x = 0; x < w; x++) st.push(x, n - w + x); for (let y = 0; y < h; y++) st.push(y * w, y * w + w - 1);
-    while (st.length) { const q = st.pop(), i = q * 4; if (!near(i)) continue; p[i+3] = 0;
-      const x = q % w; if (x > 0) st.push(q - 1); if (x < w - 1) st.push(q + 1); if (q >= w) st.push(q - w); if (q < n - w) st.push(q + w); }
+  if (!grayPixels(d.data, w, h)) return null;
+  cx.putImageData(d, 0, 0);
+  return cv.toDataURL('image/png');
+}
+// Redraws one logo's pixels (RGBA, in place) into the strip's grays.
+function grayPixels(p, w, h) {
+  const n = w * h, lum = i => (0.2126 * p[i] + 0.7152 * p[i+1] + 0.0722 * p[i+2]) / 255;
+  let bg = -1; // the cleared background's brightness, if there was one
+  // A logo saved on a solid background (a JPG, say): clear that background so it blends into the strip.
+  if (p[3] > 200 && p[(w-1)*4+3] > 200 && p[(n-w)*4+3] > 200 && p[(n-1)*4+3] > 200) {
+    const r = p[0], g = p[1], bl = p[2], bgL = lum(0);
+    const near = i => p[i+3] > 0 && Math.abs(p[i]-r) + Math.abs(p[i+1]-g) + Math.abs(p[i+2]-bl) < 60;
+    const seen = new Uint8Array(n);
+    const fill = (seed, clear) => { // collects one patch of background-colored pixels
+      const st = [seed], got = []; seen[seed] = 1;
+      while (st.length) { const q = st.pop(); got.push(q); const x = q % w;
+        for (const m of [x > 0 ? q - 1 : -1, x < w - 1 ? q + 1 : -1, q - w, q + w])
+          if (m >= 0 && m < n && !seen[m] && near(m * 4)) { seen[m] = 1; st.push(m); } }
+      if (clear) for (const q of got) p[q*4+3] = 0;
+      return got;
+    };
+    for (let x = 0; x < w; x++) for (const q of [x, n - w + x]) if (!seen[q] && near(q*4)) fill(q, true);
+    for (let y = 0; y < h; y++) for (const q of [y * w, y * w + w - 1]) if (!seen[q] && near(q*4)) fill(q, true);
+    // Small enclosed patches of the same color are holes in letters (the inside of an O): clear those too.
+    // Big ones are part of the design (the white quarters of BMW's roundel), so they stay.
+    for (let q = 0; q < n; q++) if (!seen[q] && near(q*4)) {
+      const got = fill(q, false);
+      if (got.length < n * 0.02) for (const m of got) p[m*4+3] = 0;
+    }
+    bg = bgL;
   }
   const L = []; for (let i = 0; i < p.length; i += 4) if (p[i+3] > 40) L.push(lum(i));
-  if (!L.length) return null;
+  if (!L.length) return false;
   L.sort((a, b) => a - b);
   const lo = L[Math.floor(L.length * .02)], hi = L[Math.floor(L.length * .98)], one = hi - lo < .15;
   for (let i = 0; i < p.length; i += 4) {
-    const t = one ? 1 : Math.min(1, Math.max(0, (lum(i) - lo) / (hi - lo)));
+    // With a cleared background, shade each part by how far it is from that background,
+    // so ink made for a white page comes out light on the dark strip.
+    const far = bg < 0 ? lo : bg > 0.5 ? lo : hi, near0 = bg < 0 ? hi : bg;
+    let t = one ? 1 : Math.min(1, Math.max(0, bg < 0 ? (lum(i) - lo) / (hi - lo) : (lum(i) - near0) / (far - near0 || 1)));
     for (let j = 0; j < 3; j++) p[i+j] = DARK[j] + (LIGHT[j] - DARK[j]) * t;
   }
-  cx.putImageData(d, 0, 0);
-  return cv.toDataURL('image/png');
+  return true;
 }
 function strip(list) {
   const one = list.map(c => {
     const name = typeof c === 'string' ? c : c.name, logo = typeof c === 'string' ? '' : c.logo;
     const pv = PV && (PV.__logos || {})[slug(name)];
-    const srcs = logo ? [logo] : PV ? (pv ? [pv] : []) : ['.svg', '.png'].map(x => `logos/${slug(name)}${x}`);
+    const srcs = logo ? [logo] : PV ? (pv ? [pv] : []) : ['.svg', '.png', '.jpg'].map(x => `logos/${slug(name)}${x}`);
     return `<span data-src="${esc(srcs.join(' '))}"><b>${esc(name)}</b></span>`;
   }).join('');
   const box = $('mq');

@@ -12,8 +12,8 @@ window.SITE = {
     // ['TikTok', 'https://www.tiktok.com/@yourhandle'],
   ],
 
-  // The words that scroll across the red strip under the top of the page.
-  marquee: ['Editor', 'Director', 'Writer', 'AI producer', 'Octagon', 'Mastercard', 'JetBlue', 'General Mills', 'Intel'],
+  // Clients that scroll across the red strip under the top of the page.
+  marquee: ['Mastercard', 'JetBlue', 'General Mills', 'Intel', 'Bribe.GG'],
 
   // Moving video: the featured film plays silently behind your name, and cards play a
   // silent preview when someone hovers over them. Uses Vimeo's background player.

@@ -1,0 +1,237 @@
+// Reads the list of work (Google Sheet or work.csv), looks up each video's title,
+// thumbnail and length from Vimeo/TikTok/YouTube, and builds one section per category.
+{
+const S = window.SITE || {};
+const PV = window.PREVIEW || null; // set only in the offline preview build
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slug = s => s.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// Short names people might type in the list, mapped to the real section names.
+const ALIAS = {ai:'AI work','ai work':'AI work',commercial:'Commercial & branded',branded:'Commercial & branded',brand:'Commercial & branded',
+  trailer:'Trailers & edits',trailers:'Trailers & edits',edit:'Trailers & edits',edits:'Trailers & edits',
+  narrative:'Narrative films',film:'Narrative films',films:'Narrative films',short:'Narrative films',
+  social:'Social & TikTok',tiktok:'Social & TikTok',tiktoks:'Social & TikTok'};
+const ORDER = S.categories || [];
+const canon = c => {
+  const k = c.trim().toLowerCase();
+  return ORDER.find(o => o.toLowerCase() === k) || ALIAS[k] || c.trim();
+};
+
+function parseCSV(t) {
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"' && t[i+1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i+1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+
+function toItems(rows) {
+  const h = (rows.shift() || []).map(x => x.trim().toLowerCase());
+  const col = n => h.indexOf(n);
+  return rows.map(r => {
+    const g = n => (r[col(n)] || '').trim();
+    const link = g('link');
+    if (!link || link.startsWith('#')) return null;
+    return { link, cats: (g('category') || 'Other').split(/[;|\/]/).map(canon).filter(Boolean),
+      title: g('title'), role: g('role'), note: g('note'), featured: /^(y|yes|x|true|1)$/i.test(g('featured')), src: source(link) };
+  }).filter(Boolean);
+}
+
+function source(link) {
+  let m;
+  if ((m = link.match(/vimeo\.com\/(?:.*\/)?(\d{6,})(?:\/([0-9a-f]{6,}))?/i))) return {kind:'vimeo', id:m[1], h:m[2] || ''};
+  if ((m = link.match(/tiktok\.com\/.*\/video\/(\d+)/i))) return {kind:'tiktok', id:m[1], v:true};
+  if ((m = link.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/))) return {kind:'youtube', id:m[1], v:/shorts\//.test(link)};
+  return {kind:'link'};
+}
+
+async function lookup(it) {
+  if (PV) { Object.assign(it, PV[it.link] || {}); return; }
+  const key = 'm:' + it.link;
+  try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.at < 864e5) { Object.assign(it, c.d); return; } } catch {}
+  let d = {};
+  try {
+    if (it.src.kind === 'vimeo') {
+      const j = await (await fetch('https://vimeo.com/api/oembed.json?width=1280&url=' + encodeURIComponent(it.link))).json();
+      const h = (j.html || '').match(/[?&]h=([0-9a-f]+)/);
+      d = {autoTitle: j.title, thumb: j.thumbnail_url, dur: j.duration, h: h ? h[1] : '', vert: j.height > j.width};
+    } else if (it.src.kind === 'tiktok') {
+      const j = await (await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(it.link))).json();
+      d = {autoTitle: j.title, thumb: j.thumbnail_url};
+    } else if (it.src.kind === 'youtube') {
+      d = {thumb: `https://i.ytimg.com/vi/${it.src.id}/hqdefault.jpg`};
+    }
+  } catch {}
+  Object.assign(it, d);
+  try { localStorage.setItem(key, JSON.stringify({at: Date.now(), d})); } catch {}
+}
+
+const name = it => it.title || it.autoTitle || 'Untitled';
+const time = s => s ? Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '';
+const img = it => it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy">` : `<span class="t">${esc(name(it))}</span>`;
+
+function card(it, i, big) {
+  return `<button class="card${big ? ' big' : ''}" data-i="${i}">
+    <div class="thumb">${img(it)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
+    <h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}
+  </button>`;
+}
+
+let ITEMS = [];
+function render() {
+  const cats = [...ORDER];
+  ITEMS.forEach(it => it.cats.forEach(c => cats.includes(c) || cats.push(c)));
+  const used = cats.filter(c => ITEMS.some(it => it.cats.includes(c)) || (PV && PV.__showEmpty));
+  $('nav').innerHTML = used.map(c => `<a href="#${slug(c)}">${esc(c)}</a>`).join('') + '<a href="#about">About</a><a href="#contact">Contact</a>';
+  $('sections').innerHTML = used.map(c => {
+    const list = ITEMS.map((it, i) => [it, i]).filter(([it]) => it.cats.includes(c));
+    const vert = list.length && list.every(([it]) => it.src.v);
+    return `<section class="band sec" id="${slug(c)}"><div class="wrap">
+      <div class="head"><h2>${esc(c)}</h2><span>${list.length ? list.length + (list.length === 1 ? ' piece' : ' pieces') : ''}</span></div>
+      ${list.length ? `<div class="grid${vert ? ' v' : ''}">${list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !x.vert && !x.src.v))).join('')}</div>`
+        : `<div class="empty">${esc(PV ? PV.__emptyText : 'Nothing here yet.')}</div>`}
+    </div></section>`;
+  }).join('');
+  const f = ITEMS.find(it => it.featured) || ITEMS[0];
+  if (f) {
+    $('feat').dataset.i = ITEMS.indexOf(f);
+    $('featName').textContent = name(f);
+  }
+}
+
+// The top of the page: a slow crossfade of stills from your work, and, on the live site,
+// the featured film playing silently behind your name.
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const MOTION = S.motion !== false && !PV;
+let heroKey = '';
+function hero() {
+  const f = ITEMS.find(it => it.featured) || ITEMS[0];
+  if (!f) return;
+  const pics = [f, ...ITEMS.filter(it => it !== f && it.thumb && !it.src.v && !it.vert)].filter(it => it.thumb).slice(0, 5);
+  const key = pics.map(it => it.link).join();
+  if (key === heroKey) return;
+  heroKey = key;
+  const box = $('slides');
+  box.innerHTML = pics.map(it => `<div class="s"><img src="${esc(it.thumb)}" alt=""></div>`).join('');
+  if (!still && pics.length > 1) {
+    const n = pics.length, T = n * 6500;
+    [...box.children].forEach((el, k) => {
+      el.style.opacity = 0;
+      el.animate([{opacity: 0}, {opacity: 1, offset: .9 / n * .25}, {opacity: 1, offset: .9 / n}, {opacity: 0, offset: Math.min(1, 1.15 / n)}, {opacity: 0}],
+        {duration: T, delay: k * T / n - T, iterations: Infinity});
+      el.firstChild.animate([{transform: 'scale(1.02) translate(0,0)'}, {transform: `scale(1.16) translate(${k % 2 ? '-' : ''}2%,${k % 3 ? '' : '-'}1.5%)`}],
+        {duration: T / n * 1.2, delay: k * T / n - T, iterations: Infinity, easing: 'linear'});
+    });
+  }
+  if (MOTION && !still && f.src.kind === 'vimeo') {
+    const h = f.h || f.src.h;
+    const v = document.createElement('iframe');
+    v.className = 'bgv'; v.title = ''; v.style.scale = +S.heroZoom || 1; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.allow = 'autoplay';
+    v.src = `https://player.vimeo.com/video/${f.src.id}?${h ? 'h=' + h + '&' : ''}background=1&muted=1&loop=1&dnt=1`;
+    v.onload = () => setTimeout(() => v.classList.add('on'), 1800);
+    box.append(v);
+  }
+}
+
+// Silent preview when the pointer rests on a card (live site, mouse only).
+let hoverT;
+document.addEventListener('pointerover', e => {
+  const c = e.target.closest('.card');
+  if (!c || !MOTION || still || !fine || c.querySelector('.hv')) return;
+  const it = ITEMS[+c.dataset.i];
+  if (!it || it.src.kind !== 'vimeo') return;
+  clearTimeout(hoverT);
+  hoverT = setTimeout(() => {
+    const h = it.h || it.src.h, v = document.createElement('iframe');
+    v.className = 'hv'; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.allow = 'autoplay';
+    v.src = `https://player.vimeo.com/video/${it.src.id}?${h ? 'h=' + h + '&' : ''}background=1&muted=1&loop=1&dnt=1`;
+    v.onload = () => setTimeout(() => v.classList.add('on'), 700);
+    c.querySelector('.thumb').append(v);
+  }, 450);
+});
+document.addEventListener('pointerout', e => {
+  const c = e.target.closest('.card');
+  if (!c || c.contains(e.relatedTarget)) return;
+  clearTimeout(hoverT);
+  c.querySelectorAll('.hv').forEach(v => v.remove());
+});
+
+// The red PLAY bubble that follows the pointer over your work.
+if (fine) {
+  const cur = $('cur');
+  addEventListener('pointermove', e => {
+    cur.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
+    cur.classList.toggle('on', !!e.target.closest('.card,.reel'));
+  }, {passive: true});
+  document.addEventListener('pointerleave', () => cur.classList.remove('on'));
+}
+
+// Header turns solid once you scroll past the top.
+const hdr = $('hdr');
+const solid = () => hdr.classList.toggle('solid', scrollY > 40);
+addEventListener('scroll', solid, {passive: true}); solid();
+
+// Running camera timecode in the corner of the top frame.
+{
+  const t0 = performance.now(), tc = $('tc'), p = n => String(n).padStart(2, '0');
+  const tick = () => {
+    const fr = Math.floor((performance.now() - t0) / 1000 * 24);
+    tc.textContent = `${p(Math.floor(fr / 86400))}:${p(Math.floor(fr / 1440) % 60)}:${p(Math.floor(fr / 24) % 60)}:${p(fr % 24)}`;
+  };
+  if (!still) setInterval(tick, 1000 / 24);
+}
+
+// Scrolling strip of roles and clients.
+{
+  const words = (S.marquee || []).map(w => `<span>${esc(w)}</span>`).join('');
+  $('mq').innerHTML = words + words + words + words;
+}
+
+function player(it) {
+  const s = it.src, h = it.h || s.h;
+  if (PV) return `<div class="pv">${it.thumb ? `<img src="${esc(it.thumb)}" alt="">` : ''}<div class="note">${esc(PV.__playerText)}</div></div>`;
+  if (s.kind === 'vimeo') return `<iframe src="https://player.vimeo.com/video/${s.id}?${h ? 'h=' + h + '&' : ''}autoplay=1&title=0&byline=0&portrait=0&dnt=1" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+  if (s.kind === 'tiktok') return `<iframe src="https://www.tiktok.com/player/v1/${s.id}?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+  if (s.kind === 'youtube') return `<iframe src="https://www.youtube-nocookie.com/embed/${s.id}?autoplay=1&rel=0" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+  return img(it);
+}
+
+function open(i) {
+  const it = ITEMS[i], d = $('dlg');
+  if (!it) return;
+  if (it.src.kind === 'link' && !PV) { window.open(it.link, '_blank', 'noopener'); return; }
+  d.className = it.src.v || it.vert ? 'v' : '';
+  const site = {vimeo:'Vimeo', tiktok:'TikTok', youtube:'YouTube'}[it.src.kind] || 'site';
+  d.innerHTML = `<div class="player">${player(it)}</div>
+    <div class="meta"><div><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}</div>
+    <div class="x"><a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">Watch on ${site}</a><button class="btn" id="close">Close</button></div></div>`;
+  d.showModal();
+  $('cur').classList.remove('on');
+  $('close').onclick = () => d.close();
+}
+
+$('dlg').addEventListener('close', () => { $('dlg').innerHTML = ''; });
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) open(+b.dataset.i); });
+$('yr').textContent = new Date().getFullYear();
+$('links').innerHTML = (S.email ? `<li><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></li>` : (PV ? `<li class="blank">Your email goes here</li>` : ''))
+  + (S.links || []).map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
+
+(async () => {
+  let text = '';
+  try { text = PV ? PV.__csv : await (await fetch(S.sheet || 'work.csv', {cache: 'no-store'})).text(); } catch {}
+  ITEMS = toItems(parseCSV(text));
+  render();
+  await Promise.all(ITEMS.map(lookup));
+  render();
+  hero();
+})();
+}

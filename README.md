@@ -1,0 +1,63 @@
+# chris-a.media: the new portfolio site
+
+A plain, fast site with no builder or monthly fee. It reads one list of links and builds itself:
+title, thumbnail and length come from Vimeo (or TikTok/YouTube) automatically, and each piece
+lands in the section you name. Clicking a piece plays it on the page.
+
+## Files
+- `index.html`, `style.css`, `app.js`: the site itself. You shouldn't need to touch these.
+- `config.js`: your settings: where the list lives, your email, your links, section order.
+- `work.csv`: the list (used until you switch to a Google Sheet).
+- `preview/`: a self-contained preview copy for viewing inside Claude. Not part of the live site.
+
+## Adding work (once the Google Sheet is set up)
+Add a row. Only the first two columns are needed:
+
+| link | category | title | role | note | featured |
+|---|---|---|---|---|---|
+| https://vimeo.com/123456789 | AI work | (optional, overrides Vimeo's title) | Editor | One line about it | yes |
+
+- **Order on the page = order in the sheet.** Move a row up to move it up.
+- **Category**: AI work, Commercial & branded, Trailers & edits, Narrative films, Social & TikTok.
+  Short forms work too (ai, commercial, trailer, narrative, tiktok). Put a piece in two sections
+  with a semicolon: `AI work; Narrative films`. Type a brand-new category and it gets its own section.
+- **featured**: `yes` on one row puts it in the big spot at the top.
+- To hide a row without deleting it, put `#` in front of the link.
+- Links that work: Vimeo (public or unlisted), TikTok video links, YouTube.
+
+## Setting up the Google Sheet (one time, about 2 minutes)
+1. The sheet already exists in your Drive: "chris-a.media portfolio list", https://docs.google.com/spreadsheets/d/1DURK5eOVnPU9iLkWZPb4yr7wuBmz59Pnj9T0nllUbEk/edit
+2. File > Share > Publish to web. Pick the sheet, choose "Comma-separated values (.csv)", Publish.
+3. Copy the link it gives you and paste it into `config.js` between the quotes after `sheet:`.
+Edits then show on the live site within a few minutes, with no re-upload.
+
+## Look and motion (config.js)
+- `marquee`: the words in the red scrolling strip.
+- `motion`: true plays the featured film silently behind your name and a silent preview when someone hovers on a card (Vimeo's background player; checked working on your account Dec 16). false uses slow-moving stills only.
+- `heroZoom`: crops black bars off the moving video behind your name. 1.34 suits Rescue; use 1 for a film without bars.
+- The featured film is the row marked `yes` in the featured column.
+
+## Hosting: GitHub Pages (free)
+Recommended because it's free with no usage meter, takes HTTPS on a custom domain, and keeps
+GoDaddy as your domain registrar (you only change two kinds of DNS records).
+Note: on the free plan the repository is public, which is fine here since everything in it is public anyway.
+
+1. Make a GitHub account if you don't have one, then a new repository (e.g. `chris-a-media`).
+2. Upload everything in this folder except `preview/` and `tools/` (Add file > Upload files).
+3. Settings > Pages: Source "Deploy from a branch", branch `main`, folder `/ (root)`. Save.
+   It goes live at `https://<your-username>.github.io/chris-a-media/` within a minute or two.
+4. Optional but recommended: verify the domain under your GitHub profile Settings > Pages first.
+5. In the repo's Settings > Pages, type `chris-a.media` under Custom domain and Save.
+
+## Pointing chris-a.media at it (GoDaddy DNS)
+Do this only when you're ready for the Adobe Portfolio site to stop showing at your domain.
+In GoDaddy > My Products > chris-a.media > DNS:
+1. Remove the existing A record(s) for `@` and the CNAME for `www` that point at Adobe Portfolio.
+   Leave MX, TXT and anything mail-related alone.
+2. Add four A records, name `@`:
+   185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153
+3. Add a CNAME, name `www`, value `<your-username>.github.io`
+4. Wait up to 24 hours, then tick "Enforce HTTPS" in Settings > Pages.
+5. Remove the custom domain from Adobe Portfolio afterwards so it stops claiming it.
+
+Source for the IPs and order: GitHub's guide "Managing a custom domain for your GitHub Pages site".

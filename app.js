@@ -40,7 +40,7 @@ function toItems(rows) {
     const link = g('link');
     if (!link || link.startsWith('#')) return null;
     return { link, cats: (g('category') || 'Other').split(/[;|\/]/).map(canon).filter(Boolean),
-      title: g('title'), role: g('role'), note: g('note'), featured: /^(y|yes|x|true|1)$/i.test(g('featured')), src: source(link) };
+      title: g('title'), role: g('role'), note: g('note'), featured: /^(y|yes|x|true|1)$/i.test(g('featured')), clips: g('clips'), src: source(link) };
   }).filter(Boolean);
 }
 
@@ -131,14 +131,68 @@ function hero() {
         {duration: T / n * 1.2, delay: k * T / n - T, iterations: Infinity, easing: 'linear'});
     });
   }
-  if (MOTION && !still && f.src.kind === 'vimeo') {
-    const h = f.h || f.src.h;
-    const v = document.createElement('iframe');
-    v.className = 'bgv'; v.title = ''; v.style.setProperty('--z', +S.heroZoom || 1); v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.allow = 'autoplay';
-    v.src = `https://player.vimeo.com/video/${f.src.id}?${h ? 'h=' + h + '&' : ''}background=1&muted=1&loop=1&dnt=1`;
-    v.onload = () => setTimeout(() => v.classList.add('on'), 1800);
-    box.append(v);
-  }
+  if (!MOTION || still) return;
+  const clips = ITEMS.filter(it => it.src.kind === 'vimeo').flatMap(clipsOf);
+  if (clips.length) reel(clips, box, () => f.src.kind === 'vimeo' && box.append(bgv(f, true)));
+  else if (f.src.kind === 'vimeo') box.append(bgv(f, true));
+}
+
+// How far to zoom a video behind your name (crops black bars built into the frame).
+const zoomOf = it => +(S.zoom || {})[it.src.id] || 1;
+
+// A silent background-player iframe for a Vimeo video.
+function bgv(it, loop, at) {
+  const h = it.h || it.src.h, v = document.createElement('iframe');
+  v.className = 'bgv'; v.title = ''; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.allow = 'autoplay';
+  v.style.setProperty('--z', zoomOf(it));
+  v.src = `https://player.vimeo.com/video/${it.src.id}?${h ? 'h=' + h + '&' : ''}background=1&muted=1&loop=${loop ? 1 : 0}&autopause=0&dnt=1${at ? '#t=' + at + 's' : ''}`;
+  if (loop) v.onload = () => setTimeout(() => v.classList.add('on'), 1800);
+  return v;
+}
+
+// The "clips" column: time ranges to play behind your name, like 0:12-0:18, 1:05-1:10
+const secs = t => t.split(':').reduce((a, b) => a * 60 + (parseFloat(b) || 0), 0);
+function clipsOf(it) {
+  return (it.clips || '').split(/[,;]/)
+    .map(x => x.trim().match(/^(\d[\d:.]*)\s*(?:-|\u2013|\u2014|to)\s*(\d[\d:.]*)$/i)).filter(Boolean)
+    .map(m => ({it, a: secs(m[1]), b: secs(m[2])})).filter(c => c.b - c.a >= 1);
+}
+
+// Plays the clips in order, one after another, with a short crossfade, then starts over.
+// Two players take turns: the next clip loads and waits while the current one plays.
+function reel(clips, box, fallback) {
+  const api = window.Vimeo ? Promise.resolve(window.Vimeo) : new Promise(r => {
+    const sc = document.createElement('script');
+    sc.src = 'https://player.vimeo.com/api/player.js';
+    sc.onload = () => r(window.Vimeo); sc.onerror = () => r(null);
+    document.head.append(sc);
+  });
+  api.then(V => {
+    if (!V) return fallback();
+    let k = 0, cur = null, nxt = null, failed = 0;
+    const prep = c => {
+      const v = bgv(c.it, false, c.a), p = new V.Player(v), slot = {c, v, p, done: false};
+      box.append(v);
+      slot.ready = p.ready().then(() => p.setCurrentTime(c.a)).then(() => p.pause()).then(() => true, () => false);
+      return slot;
+    };
+    const go = async slot => {
+      if (!(await slot.ready)) { slot.v.remove(); if (++failed >= clips.length) return fallback(); return go(prep(clips[k = (k + 1) % clips.length])); }
+      failed = 0;
+      const old = cur; cur = slot;
+      slot.p.on('timeupdate', d => {
+        if (slot.done || d.seconds < slot.c.b - 0.35) return;
+        if (clips.length === 1) { slot.p.setCurrentTime(slot.c.a).catch(() => {}); return; }
+        slot.done = true; go(nxt);
+      });
+      await slot.p.setCurrentTime(slot.c.a).catch(() => {});
+      await slot.p.play().catch(() => {});
+      slot.v.classList.add('on');
+      if (old) { old.v.classList.remove('on'); setTimeout(() => { old.p.destroy().catch(() => {}); old.v.remove(); }, 1400); }
+      if (clips.length > 1) nxt = prep(clips[k = (k + 1) % clips.length]);
+    };
+    go(prep(clips[0]));
+  });
 }
 
 // Silent preview when the pointer rests on a card (live site, mouse only).

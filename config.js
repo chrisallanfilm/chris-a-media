@@ -20,9 +20,11 @@ window.SITE = {
   // Set to false to use slow-moving stills instead.
   motion: true,
 
-  // Zoom for the moving video behind your name. Rescue has black bars built into the frame,
-  // so 1.34 crops them off. Use 1 if you feature a film without bars.
-  heroZoom: 1.34,
+  // Zoom for videos playing behind your name, by Vimeo number. Rescue has black bars
+  // built into the frame, so 1.34 crops them off. Videos not listed here play at 1 (no crop).
+  zoom: {
+    '1169226669': 1.34
+  },
 
   // Section order. A category typed in your list that isn't here gets its own section at the end.
   categories: ['AI work', 'Commercial & branded', 'Trailers & edits', 'Narrative films', 'Social & TikTok']

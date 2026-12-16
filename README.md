@@ -13,15 +13,19 @@ lands in the section you name. Clicking a piece plays it on the page.
 ## Adding work (once the Google Sheet is set up)
 Add a row. Only the first two columns are needed:
 
-| link | category | title | role | note | featured |
-|---|---|---|---|---|---|
-| https://vimeo.com/123456789 | AI work | (optional, overrides Vimeo's title) | Editor | One line about it | yes |
+| link | category | title | role | note | featured | clips |
+|---|---|---|---|---|---|---|
+| https://vimeo.com/123456789 | AI work | (optional, overrides Vimeo's title) | Editor | One line about it | yes | 0:40-0:46, 2:00-2:06 |
 
 - **Order on the page = order in the sheet.** Move a row up to move it up.
 - **Category**: AI work, Commercial & branded, Trailers & edits, Narrative films, Social & TikTok.
   Short forms work too (ai, commercial, trailer, narrative, tiktok). Put a piece in two sections
   with a semicolon: `AI work; Narrative films`. Type a brand-new category and it gets its own section.
 - **featured**: `yes` on one row puts it in the big spot at the top.
+- **clips**: moments to play behind your name, as start-end times, separated by commas
+  (`0:40-0:46, 2:00-2:06`). The site plays every clip in the sheet in order, top row first,
+  with a short crossfade, then starts over. Leave the whole column empty and the featured film
+  plays from the start instead. Vimeo links only.
 - To hide a row without deleting it, put `#` in front of the link.
 - Links that work: Vimeo (public or unlisted), TikTok video links, YouTube.
 
@@ -33,8 +37,8 @@ Edits then show on the live site within a few minutes, with no re-upload.
 
 ## Look and motion (config.js)
 - `marquee`: the words in the red scrolling strip.
-- `motion`: true plays the featured film silently behind your name and a silent preview when someone hovers on a card (Vimeo's background player; checked working on your account Dec 16). false uses slow-moving stills only.
-- `heroZoom`: crops black bars off the moving video behind your name. 1.34 suits Rescue; use 1 for a film without bars.
+- `motion`: true plays your clips (or the featured film) silently behind your name and a silent preview when someone hovers on a card (Vimeo's background player; checked working on your account Dec 16). false uses slow-moving stills only.
+- `zoom`: crops black bars built into a video's frame when it plays behind your name, by Vimeo number. Rescue is set to 1.34; a video with no bars needs no entry.
 - The featured film is the row marked `yes` in the featured column.
 
 ## Hosting: GitHub Pages (free)

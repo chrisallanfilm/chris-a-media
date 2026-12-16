@@ -251,14 +251,21 @@ addEventListener('scroll', solid, {passive: true}); solid();
 // point to a different file or a full image link.
 const DARK = [44, 41, 38], LIGHT = [226, 220, 210];
 function toGray(im) {
-  const k = Math.min(1, 160 / im.naturalHeight, 800 / im.naturalWidth);
+  const k = Math.min(1, 600 / im.naturalHeight, 1200 / im.naturalWidth);
   const w = Math.max(1, Math.round(im.naturalWidth * k)), h = Math.max(1, Math.round(im.naturalHeight * k));
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, w, h);
   let d; try { d = cx.getImageData(0, 0, w, h); } catch { return null; }
   if (!grayPixels(d.data, w, h)) return null;
   cx.putImageData(d, 0, 0);
-  return cv.toDataURL('image/png');
+  // Trim empty space around the logo, so a logo saved with lots of padding isn't shrunk.
+  const p = d.data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] > 40) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  const tw = x1 - x0 + 1, th = y1 - y0 + 1, out = document.createElement('canvas');
+  out.width = tw; out.height = th; out.getContext('2d').drawImage(cv, x0, y0, tw, th, 0, 0, tw, th);
+  return {src: out.toDataURL('image/png'), ratio: tw / th};
 }
 // Redraws one logo's pixels (RGBA, in place) into the strip's grays.
 function grayPixels(p, w, h) {
@@ -318,8 +325,8 @@ function strip(list) {
       im.onload = () => {
         const g = toGray(im), out = new Image();
         out.alt = im.alt;
-        if (g) out.src = g; else { out.src = u; out.className = 'raw'; }
-        if (im.naturalWidth / im.naturalHeight < 1.5) out.classList.add('sq');
+        if (g) out.src = g.src; else { out.src = u; out.className = 'raw'; }
+        if ((g ? g.ratio : im.naturalWidth / im.naturalHeight) < 1.5) out.classList.add('sq');
         sp.classList.add('logo'); sp.replaceChildren(out);
       };
       im.onerror = next;

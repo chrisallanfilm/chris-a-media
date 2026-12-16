@@ -41,7 +41,11 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .rec{position:absolute;top:96px;right:calc(max(5vw,16px) + 48px);font:700 14px/1 Manrope,sans-serif;letter-spacing:.04em;display:flex;align-items:center;gap:8px;color:#fff;font-variant-numeric:tabular-nums}
 .rec b{width:10px;height:10px;border-radius:50%;background:var(--red);animation:blink 1.2s steps(2) infinite}
 .hero-in{position:absolute;left:max(5vw,16px);right:max(5vw,16px);bottom:clamp(44px,7vh,80px)}
-.kick{margin:0 0 6px 4px;font-size:clamp(15px,1.5vw,19px);font-weight:600;color:#eee6da;max-width:34ch}
+.roles{margin:clamp(14px,2vh,22px) 0 0 2px;display:flex;flex-wrap:wrap;align-items:center;row-gap:4px;font-family:var(--disp);font-weight:700;font-size:clamp(20px,2.4vw,32px);line-height:1.1;text-transform:uppercase;letter-spacing:.03em;color:#fff}
+.roles span{white-space:nowrap}
+.roles span+span::before{content:"";display:inline-block;width:.24em;height:.24em;border-radius:50%;background:var(--red);vertical-align:middle;margin:0 .55em .12em}
+.loc{margin:8px 0 0 2px;display:flex;align-items:center;gap:6px;font-size:clamp(15px,1.4vw,18px);font-weight:600;color:#e6ddd0}
+.loc svg{color:var(--red);flex:none}
 .hero h1{font-size:clamp(84px,19vw,280px);font-weight:900;line-height:.8;text-transform:uppercase;letter-spacing:-.01em;color:#fff;margin-left:-.04em}
 .reel{margin-top:clamp(18px,3vh,30px);display:inline-flex;align-items:center;gap:14px;background:none;border:0;color:#fff;font:600 17px Manrope,sans-serif;cursor:pointer;padding:0;min-height:44px}
 .reel b{font-weight:800}

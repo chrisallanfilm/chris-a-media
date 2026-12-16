@@ -1,0 +1,107 @@
+# How to update your site on your own
+
+Everything here works with just a web browser and your GitHub account. You don't need Claude
+or any other tool. It's easiest on a computer, though GitHub's website works on a phone too.
+
+Your site lives in this GitHub project (chrisallanfilm/chris-a-media). Whenever a file here
+changes, the live site updates by itself within a minute or two.
+
+---
+
+## Two ways to edit the lists
+
+Your work and your clients each live in a simple list. You can keep them in either of two places.
+
+**A. The Google Sheet** "chris-a.media site list (work + clients)" in your Google Drive.
+This only works once the sheet is published to the web and its links are pasted into
+`config.js` (see "Hooking up the Google Sheet" below). After that, you edit the sheet and the
+site follows within a few minutes. Nothing to do on GitHub.
+
+**B. The files right here on GitHub:** `work.csv` (your videos) and `clients.csv` (the red strip).
+The site uses these whenever `config.js` has no sheet link. To edit one:
+1. Click the file name.
+2. Click the pencil icon (Edit this file) at the top right.
+3. Make your change. Each line is one row; commas separate the columns.
+4. Click **Commit changes**, then **Commit changes** again in the box that opens.
+
+If a title or note has a comma in it, put the whole thing in double quotes:
+`"Barbie, recut as horror"`.
+
+---
+
+## Add a video
+
+Add one row to the work list. Only the first two columns are required.
+
+| column | what goes in it |
+|---|---|
+| link | The Vimeo link (TikTok and YouTube links work too). |
+| category | AI work, Commercial & branded, Trailers & edits, Narrative films, or Social & TikTok. For two sections, use a semicolon: `AI work; Narrative films`. A new word makes a new section. |
+| title | Optional. Leave empty to use the title from Vimeo. |
+| role | Optional. What you did, like `Editor` or `Writer, director`. |
+| note | Optional. One line about the piece. |
+| featured | Type `yes` on one row to make it the big film at the top. |
+| clips | Optional. Moments to play behind your name, as start-end times: `0:40-0:46, 2:00-2:06`. Vimeo only. |
+
+- The order on the page is the order of the rows. Move a row up to move it up.
+- To hide a row without deleting it, put `#` in front of its link.
+- The thumbnail, length and title come from Vimeo on their own.
+
+---
+
+## Add a client to the red strip
+
+Add one row with the client's name to the clients list (the `clients` tab of the sheet, or
+`clients.csv` here). Delete a row to take a client off. The name shows in the strip right away.
+
+## Add a client's logo
+
+1. Get the logo file. SVG is best; a PNG with a transparent background works too.
+   Color is fine. The site turns every logo white and makes them all the same height.
+2. Name the file after the client, in lowercase, with dashes instead of spaces:
+   - General Mills → `general-mills.svg`
+   - JetBlue → `jetblue.png`
+   - Bribe.GG → `bribe-gg.svg` (dots and other symbols become dashes too)
+3. On GitHub, open the `logos` folder, click **Add file** → **Upload files**, drag the file in,
+   and click **Commit changes**.
+
+That's it. The client's name in the strip switches to the logo. If the name stays, check that the
+file name matches the client's name exactly as the rule above says.
+
+---
+
+## Change your email, links or section order
+
+These live in `config.js`. Edit it the same way as above (pencil icon). Each setting has a short
+note above it explaining what it does.
+- `email`: put your address between the quotes to show it in the Contact section.
+- `links`: one line per link, like `['Instagram', 'https://instagram.com/yourhandle'],`
+- `categories`: the order of the sections on the page.
+
+**Important:** after you change `config.js`, `style.css` or `app.js`, open `index.html`,
+find the three places that say `?v=` followed by a number, and raise each number by one
+(for example `?v=8` → `?v=9`). That makes visitors' browsers load the new version instead of an
+old saved copy. Edits to the lists and uploads to `logos` don't need this.
+
+---
+
+## Hooking up the Google Sheet (one time)
+
+1. Open the sheet in Google Sheets.
+2. **File** → **Share** → **Publish to web**. Choose **Entire document** and click **Publish**.
+3. In the same window, pick the `work` tab and **Comma-separated values (.csv)**. Copy the link.
+4. Pick the `clients` tab and **Comma-separated values (.csv)**. Copy that link too.
+5. On GitHub, edit `config.js`: paste the first link between the quotes after `sheet:` and
+   the second between the quotes after `clients:`. Commit, then raise the `?v=` numbers in
+   `index.html` as described above.
+
+---
+
+## If something goes wrong
+
+- **The site looks broken after an edit:** open the file you changed, click **History**, look at
+  your last change, and undo it the same way you made it.
+- **A change doesn't show:** wait two minutes, then reload the page. If it still doesn't show,
+  check that you raised the `?v=` numbers (only needed for `config.js`, `style.css`, `app.js`).
+- **Your domain (chris-a.media):** the steps for pointing it at this site from GoDaddy are in
+  `README.md`, under "Pointing chris-a.media at it".

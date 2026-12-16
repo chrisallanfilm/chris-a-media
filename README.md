@@ -30,13 +30,16 @@ Add a row. Only the first two columns are needed:
 - Links that work: Vimeo (public or unlisted), TikTok video links, YouTube.
 
 ## Setting up the Google Sheet (one time, about 2 minutes)
-1. The sheet already exists in your Drive: "chris-a.media portfolio list", https://docs.google.com/spreadsheets/d/1DURK5eOVnPU9iLkWZPb4yr7wuBmz59Pnj9T0nllUbEk/edit
-2. File > Share > Publish to web. Pick the sheet, choose "Comma-separated values (.csv)", Publish.
-3. Copy the link it gives you and paste it into `config.js` between the quotes after `sheet:`.
-Edits then show on the live site within a few minutes, with no re-upload.
+1. The sheet is in your Drive: "chris-a.media site list (work + clients)", https://docs.google.com/spreadsheets/d/1Wv4PxKdtve4Tu37hLkK_VT7QfQm-NhVLNWu6HAxc8-Y/edit
+   It has two tabs: `work` (your videos, same columns as work.csv) and `clients` (one name per row, under the heading `client`).
+2. File > Share > Publish to web. Choose "Entire document" and publish.
+3. In the same window, pick the `work` tab and "Comma-separated values (.csv)", copy the link, and paste it into `config.js` after `sheet:`.
+   Then pick the `clients` tab and CSV, copy that link, and paste it after `clients:`.
+Edits then show on the live site within a few minutes, with no re-upload. Add or delete a row
+in the clients tab and the red strip follows.
 
 ## Look and motion (config.js)
-- `marquee`: the words in the red scrolling strip.
+- `clients`: the CSV link of the clients tab (empty reads clients.csv). `marquee` is only a backup if that list can't load.
 - `motion`: true plays your clips (or the featured film) silently behind your name and a silent preview when someone hovers on a card (Vimeo's background player; checked working on your account Dec 16). false uses slow-moving stills only.
 - `zoom`: crops black bars built into a video's frame when it plays behind your name, by Vimeo number. Rescue is set to 1.34; a video with no bars needs no entry.
 - The featured film is the row marked `yes` in the featured column.

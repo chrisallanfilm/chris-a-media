@@ -243,11 +243,21 @@ addEventListener('scroll', solid, {passive: true}); solid();
   if (!still) setInterval(tick, 1000 / 24);
 }
 
-// Scrolling strip of roles and clients.
-{
-  const words = (S.marquee || []).map(w => `<span>${esc(w)}</span>`).join('');
+// Scrolling strip of clients, from the clients list (a tab in your Google Sheet, or clients.csv).
+function strip(list) {
+  const words = list.map(w => `<span>${esc(w)}</span>`).join('');
   $('mq').innerHTML = words + words + words + words;
 }
+async function clients() {
+  let text = '';
+  try { text = PV ? PV.__clients : await (await fetch(S.clients || 'clients.csv', {cache: 'no-store'})).text(); } catch {}
+  const rows = parseCSV(text || '');
+  const h = (rows[0] || []).map(x => x.trim().toLowerCase());
+  const c = Math.max(0, h.indexOf('client'));
+  const list = rows.slice(1).map(r => (r[c] || '').trim()).filter(Boolean);
+  if (list.length) strip(list);
+}
+strip(S.marquee || []);
 
 function player(it) {
   const s = it.src, h = it.h || s.h;
@@ -282,6 +292,7 @@ $('links').innerHTML = (S.email ? `<li><a href="mailto:${esc(S.email)}">${esc(S.
 (async () => {
   let text = '';
   try { text = PV ? PV.__csv : await (await fetch(S.sheet || 'work.csv', {cache: 'no-store'})).text(); } catch {}
+  clients();
   ITEMS = toItems(parseCSV(text));
   render();
   await Promise.all(ITEMS.map(lookup));

@@ -12,7 +12,11 @@ window.SITE = {
     // ['TikTok', 'https://www.tiktok.com/@yourhandle'],
   ],
 
-  // Clients that scroll across the red strip under the top of the page.
+  // Clients in the red strip under the top of the page. Paste the "Publish to web" CSV link
+  // of your sheet's clients tab between the quotes. Leave it empty ('') and the site reads
+  // clients.csv from this folder instead.
+  clients: '',
+  // Only used if the clients list can't be loaded.
   marquee: ['Mastercard', 'JetBlue', 'General Mills', 'Intel', 'Bribe.GG'],
 
   // Moving video: the featured film plays silently behind your name, and cards play a

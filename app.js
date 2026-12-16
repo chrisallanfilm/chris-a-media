@@ -246,11 +246,12 @@ addEventListener('scroll', solid, {passive: true}); solid();
 // Scrolling strip of clients, from the clients list (a tab in your Google Sheet, or clients.csv).
 // Each client shows as its logo when there's a logo file for it, and as its name otherwise.
 // Logo files go in the logos folder, named after the client: "General Mills" -> logos/general-mills.svg
-// (or .png). A "logo" column in the clients list can point to a different file or a full image link.
+// (or .png). Name it general-mills-color.svg to keep its own colors instead of turning it white.
+// A "logo" column in the clients list can point to a different file or a full image link.
 function strip(list) {
   const one = list.map(c => {
     const name = typeof c === 'string' ? c : c.name, logo = typeof c === 'string' ? '' : c.logo;
-    const srcs = logo ? [logo] : (PV ? [] : ['svg', 'png'].map(x => `logos/${slug(name)}.${x}`));
+    const srcs = logo ? [logo] : (PV ? [] : ['.svg', '.png', '-color.svg', '-color.png'].map(x => `logos/${slug(name)}${x}`));
     return `<span data-src="${esc(srcs.join(' '))}"><b>${esc(name)}</b></span>`;
   }).join('');
   const box = $('mq');
@@ -261,7 +262,7 @@ function strip(list) {
       const u = srcs.shift(); if (!u) return;
       const im = new Image();
       im.alt = sp.textContent;
-      im.onload = () => { sp.classList.add('logo'); sp.replaceChildren(im); };
+      im.onload = () => { sp.classList.add('logo'); if (/-color\.\w+$/i.test(u)) im.className = 'asis'; sp.replaceChildren(im); };
       im.onerror = next;
       im.src = u;
     };

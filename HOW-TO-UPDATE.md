@@ -65,6 +65,11 @@ Add one row with the client's name to the clients list (the `clients` tab of the
 3. On GitHub, open the `logos` folder, click **Add file** → **Upload files**, drag the file in,
    and click **Commit changes**.
 
+**Logos that turn into a blob in white** (like BMW, where everything inside the circle would
+fill in): either use the brand's one-color or "reversed" version of the logo, which keeps the
+lines and gaps, or keep the logo's own colors by adding `-color` to the file name:
+`bmw-color.png`. A `-color` logo shows exactly as the file looks.
+
 That's it. The client's name in the strip switches to the logo. If the name stays, check that the
 file name matches the client's name exactly as the rule above says.
 

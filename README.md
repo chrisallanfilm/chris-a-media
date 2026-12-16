@@ -38,6 +38,7 @@ Add a row. Only the first two columns are needed:
 Edits then show on the live site within a few minutes, with no re-upload. Add or delete a row
 in the clients tab and the red strip follows. A client shows as its logo when there's a matching
 file in the logos folder ("General Mills" -> logos/general-mills.svg or .png), and as its name otherwise.
+Logos show in white; add `-color` to the file name (bmw-color.png) to keep a logo's own colors.
 To use a different file or an image link, add a column headed `logo` to the clients tab.
 
 ## Look and motion (config.js)

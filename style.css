@@ -62,6 +62,7 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .marquee span::after{content:"";width:.32em;height:.32em;border-radius:50%;background:#fff;flex:none}
 .marquee b{font-weight:inherit}
 .marquee img{display:block;height:clamp(26px,3vw,40px);width:auto;max-width:clamp(110px,14vw,190px);object-fit:contain;filter:brightness(0) invert(1)}
+.marquee img.asis{filter:none}
 @keyframes mq{to{transform:translateX(-50%)}}
 
 /* sections */

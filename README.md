@@ -61,3 +61,6 @@ In GoDaddy > My Products > chris-a.media > DNS:
 5. Remove the custom domain from Adobe Portfolio afterwards so it stops claiming it.
 
 Source for the IPs and order: GitHub's guide "Managing a custom domain for your GitHub Pages site".
+
+## After changing style.css, app.js or config.js
+Raise the number after `?v=` on those three lines at the bottom and top of index.html (e.g. 3 to 4), so visitors' browsers load the new version instead of an old saved copy. Changes to the Google Sheet need nothing like this.

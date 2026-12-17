@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The picture people see when chris-a.media is shared. GitHub's "Make share image" job turns this page into share.jpg. -->
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Manrope:wght@700&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#0b0a09}
+  .card{position:relative;width:1200px;height:630px;background:#0b0a09 url(bg.png) right top/cover no-repeat;color:#fff;font-family:"Big Shoulders Display",Impact,sans-serif}
+  .vf i{position:absolute;width:34px;height:34px;border:2px solid rgba(255,255,255,.75)}
+  .vf i:nth-child(1){top:36px;left:40px;border-right:0;border-bottom:0}
+  .vf i:nth-child(2){top:36px;right:40px;border-left:0;border-bottom:0}
+  .vf i:nth-child(3){bottom:36px;left:40px;border-right:0;border-top:0}
+  .vf i:nth-child(4){bottom:36px;right:40px;border-left:0;border-top:0}
+  .rec{position:absolute;top:48px;right:92px;display:flex;align-items:center;gap:9px;font:700 17px/1 Manrope,sans-serif;letter-spacing:.06em}
+  .rec b{width:12px;height:12px;border-radius:50%;background:#ff3b30;box-shadow:0 0 14px #ff3b30}
+  .in{position:absolute;left:86px;bottom:92px}
+  h1{margin:0 0 0 -6px;font-weight:900;font-size:196px;line-height:.8;text-transform:uppercase;letter-spacing:-.01em}
+  .roles{margin:26px 0 0;display:flex;align-items:center;font-weight:700;font-size:34px;line-height:1;text-transform:uppercase;letter-spacing:.03em}
+  .roles span+span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff3b30;vertical-align:middle;margin:0 18px 5px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="vf"><i></i><i></i><i></i><i></i></div>
+  <div class="rec"><b></b>REC</div>
+  <div class="in">
+    <h1>Chris<br>Allan</h1>
+    <p class="roles"><span>Writer</span><span>Filmmaker</span><span>Producer</span><span>AI Creator</span></p>
+  </div>
+</div>
+</body>
+</html>

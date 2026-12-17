@@ -1,0 +1,42 @@
+name: Make share image
+
+# Turns tools/share/card.html into share.jpg, the picture people see when chris-a.media is shared.
+# To change the background, give a new picture's link in "bg"; leave it empty to reuse the saved one.
+on:
+  workflow_dispatch:
+    inputs:
+      bg:
+        description: Link to a new background picture (optional)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the background
+        env:
+          BG: ${{ inputs.bg }}
+        run: |
+          if [ -n "$BG" ]; then curl -fsSL -o tools/share/bg.png "$BG"; fi
+          test -s tools/share/bg.png
+      - name: Draw the card
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q imagemagick
+          google-chrome --headless=new --hide-scrollbars --disable-gpu --force-device-scale-factor=1 \
+            --window-size=1200,630 --virtual-time-budget=8000 \
+            --screenshot="$PWD/card.png" "file://$PWD/tools/share/card.html"
+          convert card.png -crop 1200x630+0+0 +repage -quality 88 share.jpg
+          identify share.jpg
+          rm card.png
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add share.jpg tools/share/bg.png
+          git diff --cached --quiet || (git commit -m "Share image" && git push)

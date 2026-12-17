@@ -9,6 +9,10 @@ on:
         description: Link to a new background picture (optional)
         required: false
         default: ''
+      draft:
+        description: Try it out only (saves tools/share/draft.jpg; the site keeps its current picture)
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,12 +35,14 @@ jobs:
           google-chrome --headless=new --hide-scrollbars --disable-gpu --force-device-scale-factor=1 \
             --window-size=1200,630 --virtual-time-budget=8000 \
             --screenshot="$PWD/card.png" "file://$PWD/tools/share/card.html"
-          convert card.png -crop 1200x630+0+0 +repage -quality 88 share.jpg
-          identify share.jpg
+          OUT=share.jpg; if [ "${{ inputs.draft }}" = "true" ]; then OUT=tools/share/draft.jpg; fi
+          convert card.png -crop 1200x630+0+0 +repage -quality 88 "$OUT"
+          identify "$OUT"
           rm card.png
       - name: Save
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add share.jpg tools/share/bg.png tools/share/draft.jpg 2>/dev/null || true
           git add share.jpg tools/share/bg.png
           git diff --cached --quiet || (git commit -m "Share image" && git push)

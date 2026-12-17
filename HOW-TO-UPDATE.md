@@ -140,5 +140,5 @@ that whole shot (about 5 seconds of it if the shot is long).
 That picture is `share.jpg`. It's drawn from `tools/share/card.html` (your name and the viewfinder)
 on top of `tools/share/bg.png` (the background). To change it, open the **Actions** tab, pick
 **Make share image**, press **Run workflow**, and paste a link to a new background picture
-(or leave it empty to redraw with the saved one). Then change `share.jpg?v=3` in `index.html`
+(or leave it empty to redraw with the saved one). Then change `share.jpg?v=4` in `index.html`
 to the next number, so apps fetch the new picture instead of the one they remember.

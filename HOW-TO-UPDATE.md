@@ -41,7 +41,7 @@ Add one row to the work list. Only the first two columns are required.
 | role | Optional. What you did, like `Editor` or `Writer, director`. |
 | note | Optional. One line about the piece. |
 | featured | Type `yes` on one row to make it the big film at the top. |
-| clips | Optional. Moments to play behind your name, as start-end times: `0:40-0:46, 2:00-2:06`. Vimeo only. |
+| clips | Optional. Moments to play behind your name, as start-end times (`0:40-0:46, 2:00-2:06`) or single times (`0:40` plays that whole shot). Vimeo only. Each clip starts and ends on the nearest real cut (see below). |
 
 - The order on the page is the order of the rows. Move a row up to move it up.
 - To hide a row without deleting it, put `#` in front of its link.
@@ -116,3 +116,15 @@ old saved copy. Edits to the lists and uploads to `logos` don't need this.
   check that you raised the `?v=` numbers (only needed for `config.js`, `style.css`, `app.js`).
 - **Your domain (chris-a.media):** the steps for pointing it at this site from GoDaddy are in
   `README.md`, under "Pointing chris-a.media at it".
+
+## How the clips find the real cuts
+
+Every 3 hours GitHub looks at your sheet for Vimeo videos with clips it hasn't seen,
+finds the cuts in them, and saves them in `cuts.json`. Each clip then starts and ends on
+the nearest cut (within about a second and a half of your time), and a single time plays
+that whole shot (about 5 seconds of it if the shot is long).
+
+- **Don't want to wait:** on GitHub open your repo, then **Actions**, then **Find cuts**, then **Run workflow**.
+- **Replaced a video with a new cut of it under the same link:** run it the same way and type the Vimeo number in the box.
+- **A video it couldn't read** just plays your times exactly as typed.
+- GitHub pauses jobs that run on a timer after 60 days with no changes to the site, and emails you. Pressing **Enable workflow** on that page starts it again.

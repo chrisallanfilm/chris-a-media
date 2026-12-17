@@ -1,0 +1,36 @@
+# Finds the cuts in your Vimeo videos for the clips behind your name.
+# Runs on its own every 3 hours, and when you press "Run workflow" on the Actions tab.
+name: Find cuts
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      redo:
+        description: 'Look again at a Vimeo number (or type all). Leave empty for new videos only.'
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: cuts
+jobs:
+  cuts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 -m pip install -q --upgrade yt-dlp
+      - name: Find cuts
+        env:
+          REDO: ${{ github.event.inputs.redo }}
+        run: python3 tools/find_cuts.py
+      - name: Save
+        run: |
+          git add cuts.json
+          if git diff --cached --quiet; then echo "No new cuts"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Cuts for the opening clips"
+          git push

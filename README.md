@@ -22,8 +22,8 @@ Add a row. Only the first two columns are needed:
   Short forms work too (ai, commercial, trailer, narrative, tiktok). Put a piece in two sections
   with a semicolon: `AI work; Narrative films`. Type a brand-new category and it gets its own section.
 - **featured**: `yes` on one row puts it in the big spot at the top.
-- **clips**: moments to play behind your name, as start-end times, separated by commas
-  (`0:40-0:46, 2:00-2:06`). The site plays every clip in the sheet in order, top row first,
+- **clips**: moments to play behind your name, as start-end times or single times, separated by commas
+  (`0:40-0:46, 2:00-2:06, 3:10`). Each clip snaps to the nearest real cut (cuts.json, found by the Find cuts job on GitHub). The site plays every clip in the sheet in order, top row first,
   with a short crossfade, then starts over. Leave the whole column empty and the featured film
   plays from the start instead. Vimeo links only.
 - To hide a row without deleting it, put `#` in front of the link.

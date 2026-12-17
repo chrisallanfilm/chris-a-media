@@ -148,12 +148,31 @@ function bgv(it, loop, at) {
   return v;
 }
 
-// The "clips" column: time ranges to play behind your name, like 0:12-0:18, 1:05-1:10
+// The "clips" column: time ranges to play behind your name, like 0:12-0:18, 1:05-1:10,
+// or single times like 0:40 (plays the whole shot that 0:40 falls in).
+// Where cuts.json knows a video's cuts, each clip starts and ends on the nearest real cut.
+let CUTS = {};
 const secs = t => t.split(':').reduce((a, b) => a * 60 + (parseFloat(b) || 0), 0);
 function clipsOf(it) {
-  return (it.clips || '').split(/[,;]/)
-    .map(x => x.trim().match(/^(\d[\d:.]*)\s*(?:-|\u2013|\u2014|to)\s*(\d[\d:.]*)$/i)).filter(Boolean)
-    .map(m => ({it, a: secs(m[1]), b: secs(m[2])})).filter(c => c.b - c.a >= 1);
+  const k = CUTS[it.src.id], len = k && k.length;
+  const marks = k ? [0, ...k.cuts, len] : null;
+  const near = (t, lo, hi) => { let best = null; for (const m of marks) if (m > lo && m < hi && Math.abs(m - t) <= 1.5 && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; return best ?? t; };
+  return (it.clips || '').split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => {
+    let m = x.match(/^(\d[\d:.]*)\s*(?:-|\u2013|\u2014|to)\s*(\d[\d:.]*)$/i);
+    if (m) {
+      let a = secs(m[1]), b = secs(m[2]);
+      if (marks) { a = near(a, -1, b - 1); b = near(b, a + 1, len + 1); }
+      return {it, a, b};
+    }
+    if (!(m = x.match(/^(\d[\d:.]*)$/))) return null;
+    const t = secs(m[1]);
+    if (!marks) return {it, a: t, b: t + 4};
+    let i = marks.findIndex(v => v > t); if (i < 1) i = marks.length - 1;
+    let a = marks[i - 1], b = marks[i];
+    if (b - a < 1.5 && marks[i + 1] !== undefined) b = marks[i + 1];   // too short: take the next shot too
+    if (b - a > 6) { a = Math.max(a, t - 2.5); b = Math.min(b, a + 5); } // long shot: about 5 seconds around the time
+    return {it, a, b};
+  }).filter(c => c && c.b - c.a >= 1).map(c => (marks && (c.a += 0.05), c));
 }
 
 // Plays the clips in order as hard cuts, one after another, then starts over.
@@ -395,6 +414,7 @@ async function sections(get) {
   let text = '';
   const get = async u => { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw 0; const t = await r.text(); if (!t.trim() || /^\s*</.test(t)) throw 0; return t; };
   const order = sections(get);
+  const cuts = PV ? Promise.resolve({}) : fetch('cuts.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   try { text = PV ? PV.__csv : await get(S.sheet || 'work.csv'); } catch { try { text = await get('work.csv'); } catch {} }
   await order;
   clients();
@@ -402,6 +422,7 @@ async function sections(get) {
   render();
   await Promise.all(ITEMS.map(lookup));
   render();
+  CUTS = await cuts;
   hero();
 })();
 }

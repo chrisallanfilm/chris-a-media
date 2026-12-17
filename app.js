@@ -106,8 +106,9 @@ function render() {
   }
 }
 
-// The top of the page: a slow crossfade of stills from your work, and, on the live site,
-// the featured film playing silently behind your name.
+// The top of the page: your clips playing silently behind your name, cut one after another.
+// Until the first clip is playing the background stays dark. Where video can't play
+// (preview page, reduced motion, or Vimeo fails), one still frame of the featured film shows instead.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const MOTION = S.motion !== false && !PV;
@@ -115,26 +116,17 @@ let heroKey = '';
 function hero() {
   const f = ITEMS.find(it => it.featured) || ITEMS[0];
   if (!f) return;
-  const pics = [f, ...ITEMS.filter(it => it !== f && it.thumb && !it.src.v && !it.vert)].filter(it => it.thumb).slice(0, 5);
-  const key = pics.map(it => it.link).join();
+  const clips = ITEMS.filter(it => it.src.kind === 'vimeo').flatMap(clipsOf);
+  const key = f.link + '|' + clips.map(c => c.it.link + c.a + '-' + c.b).join();
   if (key === heroKey) return;
   heroKey = key;
   const box = $('slides');
-  box.innerHTML = pics.map(it => `<div class="s"><img src="${esc(it.thumb)}" alt=""></div>`).join('');
-  if (!still && pics.length > 1) {
-    const n = pics.length, T = n * 6500;
-    [...box.children].forEach((el, k) => {
-      el.style.opacity = 0;
-      el.animate([{opacity: 0}, {opacity: 1, offset: .9 / n * .25}, {opacity: 1, offset: .9 / n}, {opacity: 0, offset: Math.min(1, 1.15 / n)}, {opacity: 0}],
-        {duration: T, delay: k * T / n - T, iterations: Infinity});
-      el.firstChild.animate([{transform: 'scale(1.02) translate(0,0)'}, {transform: `scale(1.16) translate(${k % 2 ? '-' : ''}2%,${k % 3 ? '' : '-'}1.5%)`}],
-        {duration: T / n * 1.2, delay: k * T / n - T, iterations: Infinity, easing: 'linear'});
-    });
-  }
-  if (!MOTION || still) return;
-  const clips = ITEMS.filter(it => it.src.kind === 'vimeo').flatMap(clipsOf);
-  if (clips.length) reel(clips, box, () => f.src.kind === 'vimeo' && box.append(bgv(f, true)));
-  else if (f.src.kind === 'vimeo') box.append(bgv(f, true));
+  const showStill = () => { if (f.thumb && !box.querySelector('.s')) box.insertAdjacentHTML('afterbegin', `<div class="s"><img src="${esc(f.thumb)}" alt=""></div>`); };
+  box.innerHTML = '';
+  if (!MOTION || still) return showStill();
+  const loopFeatured = () => { if (f.src.kind === 'vimeo') box.append(bgv(f, true)); else showStill(); };
+  if (clips.length) reel(clips, box, loopFeatured);
+  else loopFeatured();
 }
 
 // How far to zoom a video behind your name (crops black bars built into the frame).
@@ -146,7 +138,7 @@ function bgv(it, loop, at) {
   v.className = 'bgv'; v.title = ''; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.allow = 'autoplay';
   v.style.setProperty('--z', zoomOf(it));
   v.src = `https://player.vimeo.com/video/${it.src.id}?${h ? 'h=' + h + '&' : ''}background=1&muted=1&loop=${loop ? 1 : 0}&autopause=0&dnt=1${at ? '#t=' + at + 's' : ''}`;
-  if (loop) v.onload = () => setTimeout(() => v.classList.add('on'), 1800);
+  if (loop) v.onload = () => setTimeout(() => v.classList.add('on'), 800);
   return v;
 }
 
@@ -158,7 +150,7 @@ function clipsOf(it) {
     .map(m => ({it, a: secs(m[1]), b: secs(m[2])})).filter(c => c.b - c.a >= 1);
 }
 
-// Plays the clips in order, one after another, with a short crossfade, then starts over.
+// Plays the clips in order as hard cuts, one after another, then starts over.
 // Two players take turns: the next clip loads and waits while the current one plays.
 function reel(clips, box, fallback) {
   const api = window.Vimeo ? Promise.resolve(window.Vimeo) : new Promise(r => {
@@ -188,7 +180,7 @@ function reel(clips, box, fallback) {
       await slot.p.setCurrentTime(slot.c.a).catch(() => {});
       await slot.p.play().catch(() => {});
       slot.v.classList.add('on');
-      if (old) { old.v.classList.remove('on'); setTimeout(() => { old.p.destroy().catch(() => {}); old.v.remove(); }, 1400); }
+      if (old) requestAnimationFrame(() => { old.v.remove(); old.p.destroy().catch(() => {}); });
       if (clips.length > 1) nxt = prep(clips[k = (k + 1) % clips.length]);
     };
     go(prep(clips[0]));

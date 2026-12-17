@@ -119,6 +119,12 @@ old saved copy. Edits to the lists and uploads to `logos` don't need this.
 
 ## How the clips find the real cuts
 
+**One-time setup:** the job reads your videos through Vimeo with a key from your own
+Vimeo account. Make it at developer.vimeo.com (create an app, then generate a personal
+access token with the Public, Private and Video Files boxes ticked), then on GitHub open
+your repo, **Settings**, **Secrets and variables**, **Actions**, **New repository secret**,
+name it `VIMEO_TOKEN` and paste the key. Until then the clips play your times exactly as typed.
+
 Every 3 hours GitHub looks at your sheet for Vimeo videos with clips it hasn't seen,
 finds the cuts in them, and saves them in `cuts.json`. Each clip then starts and ends on
 the nearest cut (within about a second and a half of your time), and a single time plays

@@ -2,14 +2,15 @@
 """Finds the cuts (shot changes) in the Vimeo videos that have clips set in the work list,
 and saves them to cuts.json, so the clips behind Chris's name start and stop on real cuts.
 
-Run by .github/workflows/cuts.yml on GitHub. Needs yt-dlp and ffmpeg.
+Run by .github/workflows/cuts.yml on GitHub. Needs ffmpeg, and a Vimeo key from Chris's own
+Vimeo account saved on GitHub as the secret VIMEO_TOKEN (scopes: public, private, video_files).
 Only videos not yet in cuts.json are looked at. Set REDO to a Vimeo number (or "all") to look again.
 """
-import csv, io, json, os, re, subprocess, sys, tempfile, urllib.request
+import csv, io, json, os, re, subprocess, sys, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'cuts.json')
-SITE = 'https://www.chris-a.media/'
+TOKEN = (os.environ.get('VIMEO_TOKEN') or '').strip()
 THRESHOLD = float(os.environ.get('THRESHOLD') or 0.3)  # how big a change in picture counts as a cut
 
 
@@ -43,17 +44,21 @@ def videos():
     return seen
 
 
-def download(vid, link, h, folder):
-    player = f'https://player.vimeo.com/video/{vid}' + (f'?h={h}' if h else '')
-    for url in (player, link):
-        out = os.path.join(folder, vid + '.%(ext)s')
-        cmd = ['yt-dlp', '--quiet', '--no-warnings', '--no-playlist', '--referer', SITE,
-               '-f', 'worstvideo[height>=240]/worstvideo/worst', '-o', out, url]
-        if subprocess.run(cmd).returncode == 0:
-            for f in os.listdir(folder):
-                if f.startswith(vid + '.'):
-                    return os.path.join(folder, f)
-    return None
+def source(vid):
+    """A link to the video itself, from Vimeo's API with Chris's own key (repo secret VIMEO_TOKEN)."""
+    req = urllib.request.Request(
+        f'https://api.vimeo.com/videos/{vid}?fields=duration,play,download',
+        headers={'Authorization': 'bearer ' + TOKEN, 'Accept': 'application/vnd.vimeo.*+json;version=3.4'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        d = json.load(r)
+    files = [f for f in ((d.get('play') or {}).get('progressive') or []) + (d.get('download') or []) if f.get('link')]
+    files = [f for f in files if (f.get('height') or 0) >= 240] or files
+    if files:
+        return min(files, key=lambda f: f.get('size') or f.get('height') or 1e12)['link']
+    hls = ((d.get('play') or {}).get('hls') or {}).get('link')
+    if hls:
+        return hls
+    raise RuntimeError('Vimeo gave no file or stream for this video')
 
 
 def find_cuts(path):
@@ -75,19 +80,19 @@ def main():
     vids = videos()
     todo = [v for v in vids if v not in data or redo == 'all' or v in re.split(r'[\s,]+', redo)]
     print(f'{len(vids)} videos with clips, {len(todo)} to look at')
+    if todo and not TOKEN:
+        print('No VIMEO_TOKEN secret yet, so nothing to do. See HOW-TO-UPDATE.md.')
+        return
     failed = 0
-    with tempfile.TemporaryDirectory() as folder:
-        for vid in todo:
-            link, h = vids[vid]
-            path = download(vid, link, h, folder)
-            if not path:
-                print(vid, 'could not be downloaded'); failed += 1; continue
-            dur, cuts = find_cuts(path)
-            os.remove(path)
-            if not dur:
-                print(vid, 'could not be read'); failed += 1; continue
-            data[vid] = {'length': dur, 'cuts': cuts}
-            print(vid, f'{len(cuts)} cuts in {dur:.0f}s')
+    for vid in todo:
+        try:
+            dur, cuts = find_cuts(source(vid))
+        except Exception as e:
+            print(vid, 'could not be read:', e); failed += 1; continue
+        if not dur:
+            print(vid, 'could not be read'); failed += 1; continue
+        data[vid] = {'length': dur, 'cuts': cuts}
+        print(vid, f'{len(cuts)} cuts in {dur:.0f}s')
     with open(OUT, 'w') as f:
         json.dump(dict(sorted(data.items())), f, indent=1)
         f.write('\n')

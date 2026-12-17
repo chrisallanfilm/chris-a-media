@@ -177,6 +177,8 @@ function clipsOf(it) {
 
 // Plays the clips in order as hard cuts, one after another, then starts over.
 // Two players take turns: the next clip loads and waits while the current one plays.
+// A clip that won't load within 8 seconds is skipped, so one stuck video can never
+// leave another playing straight through. Add ?clips to the address to see each clip's name.
 function reel(clips, box, fallback) {
   const api = window.Vimeo ? Promise.resolve(window.Vimeo) : new Promise(r => {
     const sc = document.createElement('script');
@@ -184,28 +186,45 @@ function reel(clips, box, fallback) {
     sc.onload = () => r(window.Vimeo); sc.onerror = () => r(null);
     document.head.append(sc);
   });
+  const dbg = /[?&]clips\b/.test(location.search) ? Object.assign(document.createElement('div'), {className: 'clipdbg'}) : null;
+  if (dbg) { dbg.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font:12px/1.4 monospace;background:rgba(0,0,0,.75);color:#fff;padding:6px 8px;max-width:90vw;white-space:pre'; document.body.append(dbg); }
+  const log = t => { if (!dbg) return; const l = (dbg.textContent ? dbg.textContent.split('\n') : []).concat(new Date().toLocaleTimeString() + ' ' + t); dbg.textContent = l.slice(-8).join('\n'); };
+  const name = c => `${c.it.title || c.it.autoTitle || c.it.src.id} ${c.a.toFixed(1)}-${c.b.toFixed(1)}`;
+  const within = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(false), ms))]);
   api.then(V => {
     if (!V) return fallback();
     let k = 0, cur = null, nxt = null, failed = 0;
     const prep = c => {
       const v = bgv(c.it, false, c.a), p = new V.Player(v), slot = {c, v, p, done: false};
       box.append(v);
-      slot.ready = p.ready().then(() => p.setCurrentTime(c.a)).then(() => p.pause()).then(() => true, () => false);
+      slot.ready = within(p.ready().then(() => p.setCurrentTime(c.a)).then(() => p.pause()).then(() => true, () => false), 8000);
       return slot;
     };
+    const drop = slot => { clearInterval(slot.watch); slot.v.remove(); slot.p.destroy().catch(() => {}); };
     const go = async slot => {
-      if (!(await slot.ready)) { slot.v.remove(); if (++failed >= clips.length) return fallback(); return go(prep(clips[k = (k + 1) % clips.length])); }
+      if (!slot) slot = prep(clips[k = (k + 1) % clips.length]);
+      if (!(await slot.ready)) {
+        log('skipped ' + name(slot.c)); drop(slot);
+        if (++failed >= clips.length) return fallback();
+        return go(prep(clips[k = (k + 1) % clips.length]));
+      }
       failed = 0;
       const old = cur; cur = slot;
-      slot.p.on('timeupdate', d => {
-        if (slot.done || d.seconds < slot.c.b - 0.35) return;
+      let last = Date.now();
+      const next = () => {
+        if (slot.done || cur !== slot) return;
         if (clips.length === 1) { slot.p.setCurrentTime(slot.c.a).catch(() => {}); return; }
-        slot.done = true; go(nxt);
-      });
+        slot.done = true; clearInterval(slot.watch); go(nxt);
+      };
+      slot.p.on('timeupdate', d => { last = Date.now(); if (d.seconds >= slot.c.b - 0.35) next(); });
+      slot.p.on('ended', next);
+      // If the clip stops moving or runs well past its end, move on anyway.
+      const t0 = Date.now(), span = (slot.c.b - slot.c.a) * 1000;
+      slot.watch = setInterval(() => { if (Date.now() - last > 6000 || Date.now() - t0 > span + 8000) next(); }, 1000);
       await slot.p.setCurrentTime(slot.c.a).catch(() => {});
       await slot.p.play().catch(() => {});
-      slot.v.classList.add('on');
-      if (old) requestAnimationFrame(() => { old.v.remove(); old.p.destroy().catch(() => {}); });
+      slot.v.classList.add('on'); log('playing ' + name(slot.c));
+      if (old) requestAnimationFrame(() => drop(old));
       if (clips.length > 1) nxt = prep(clips[k = (k + 1) % clips.length]);
     };
     go(prep(clips[0]));

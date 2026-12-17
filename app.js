@@ -116,14 +116,15 @@ function render() {
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const MOTION = S.motion !== false && !PV;
-let heroKey = '';
+let heroKey = '', heroRun = 0;
 function hero() {
   const f = ITEMS.find(it => it.featured) || ITEMS[0];
   if (!f) return;
   const clips = ITEMS.filter(it => it.src.kind === 'vimeo').flatMap(clipsOf);
   const key = f.link + '|' + clips.map(c => c.it.link + c.a + '-' + c.b).join();
   if (key === heroKey) return;
-  heroKey = key;
+  heroKey = key; heroRun++;
+  document.querySelectorAll('.clipdbg').forEach(d => d.remove());
   const box = $('slides');
   const showStill = () => { if (f.thumb && !box.querySelector('.s')) box.insertAdjacentHTML('afterbegin', `<div class="s"><img src="${esc(f.thumb)}" alt=""></div>`); };
   box.innerHTML = '';
@@ -191,7 +192,9 @@ function reel(clips, box, fallback) {
   const log = t => { if (!dbg) return; const l = (dbg.textContent ? dbg.textContent.split('\n') : []).concat(new Date().toLocaleTimeString() + ' ' + t); dbg.textContent = l.slice(-8).join('\n'); };
   const name = c => `${c.it.title || c.it.autoTitle || c.it.src.id} ${c.a.toFixed(1)}-${c.b.toFixed(1)}`;
   const within = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(false), ms))]);
+  const run = heroRun, stale = () => run !== heroRun;
   api.then(V => {
+    if (stale()) return;
     if (!V) return fallback();
     let k = 0, cur = null, nxt = null, failed = 0;
     const prep = c => {
@@ -202,10 +205,13 @@ function reel(clips, box, fallback) {
     };
     const drop = slot => { clearInterval(slot.watch); slot.v.remove(); slot.p.destroy().catch(() => {}); };
     const go = async slot => {
+      if (stale()) { [slot, cur, nxt].forEach(x => x && drop(x)); return; }
       if (!slot) slot = prep(clips[k = (k + 1) % clips.length]);
-      if (!(await slot.ready)) {
+      const ok = await slot.ready;
+      if (stale()) { [slot, cur, nxt].forEach(x => x && drop(x)); return; }
+      if (!ok) {
         log('skipped ' + name(slot.c)); drop(slot);
-        if (++failed >= clips.length) return fallback();
+        if (++failed >= clips.length) return stale() || fallback();
         return go(prep(clips[k = (k + 1) % clips.length]));
       }
       failed = 0;
@@ -220,9 +226,10 @@ function reel(clips, box, fallback) {
       slot.p.on('ended', next);
       // If the clip stops moving or runs well past its end, move on anyway.
       const t0 = Date.now(), span = (slot.c.b - slot.c.a) * 1000;
-      slot.watch = setInterval(() => { if (Date.now() - last > 6000 || Date.now() - t0 > span + 8000) next(); }, 1000);
+      slot.watch = setInterval(() => { if (stale()) return [slot, nxt].forEach(x => x && drop(x)); if (Date.now() - last > 6000 || Date.now() - t0 > span + 8000) next(); }, 1000);
       await slot.p.setCurrentTime(slot.c.a).catch(() => {});
       await slot.p.play().catch(() => {});
+      if (stale()) return [slot, old].forEach(x => x && drop(x));
       slot.v.classList.add('on'); log('playing ' + name(slot.c));
       if (old) requestAnimationFrame(() => drop(old));
       if (clips.length > 1) nxt = prep(clips[k = (k + 1) % clips.length]);

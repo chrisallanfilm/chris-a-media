@@ -127,7 +127,7 @@ name it `VIMEO_TOKEN` and paste the key. Until then the clips play your times ex
 
 Every 3 hours GitHub looks at your sheet for Vimeo videos with clips it hasn't seen,
 finds the cuts in them, and saves them in `cuts.json`. Each clip then starts and ends on
-the nearest cut (within about a second and a half of your time), and a single time plays
+the nearest cut (within about 2 and a half seconds of your time), and a single time plays
 that whole shot (about 5 seconds of it if the shot is long).
 
 - **Don't want to wait:** on GitHub open your repo, then **Actions**, then **Find cuts**, then **Run workflow**.

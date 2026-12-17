@@ -156,7 +156,7 @@ const secs = t => t.split(':').reduce((a, b) => a * 60 + (parseFloat(b) || 0), 0
 function clipsOf(it) {
   const k = CUTS[it.src.id], len = k && k.length;
   const marks = k ? [0, ...k.cuts, len] : null;
-  const near = (t, lo, hi) => { let best = null; for (const m of marks) if (m > lo && m < hi && Math.abs(m - t) <= 1.5 && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; return best ?? t; };
+  const near = (t, lo, hi) => { let best = null; for (const m of marks) if (m > lo && m < hi && Math.abs(m - t) <= 2.5 && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; return best ?? t; };
   return (it.clips || '').split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => {
     let m = x.match(/^(\d[\d:.]*)\s*(?:-|\u2013|\u2014|to)\s*(\d[\d:.]*)$/i);
     if (m) {

@@ -420,9 +420,11 @@ async function sections(get) {
   clients();
   ITEMS = toItems(parseCSV(text));
   render();
+  // Start the clips behind your name right away; they only need the links, not each video's details.
+  CUTS = await cuts;
+  hero();
   await Promise.all(ITEMS.map(lookup));
   render();
-  CUTS = await cuts;
   hero();
 })();
 }

@@ -73,13 +73,21 @@ file name matches the client's name exactly as the rule above says.
 
 ---
 
-## Change your email, links or section order
+## Change the order of the sections
+
+Open the **sections** tab of your Google Sheet. It lists one section per row under the heading
+`section`, top to bottom in the order they appear on the site and in the menu. Drag rows
+(or retype them) to reorder. In the `show` column, type `no` to hide a section; leave it blank
+to show it. A section that's in your work tab but missing here still shows, at the end.
+Changes show up on the site within about 15 minutes (Google's published copy refreshes on its own).
+
+## Change your email or links
 
 These live in `config.js`. Edit it the same way as above (pencil icon). Each setting has a short
 note above it explaining what it does.
 - `email`: put your address between the quotes to show it in the Contact section.
 - `links`: one line per link, like `['Instagram', 'https://instagram.com/yourhandle'],`
-- `categories`: the order of the sections on the page.
+- `categories`: the section order used only if the sections tab isn't hooked up.
 
 **Important:** after you change `config.js`, `style.css` or `app.js`, open `index.html`,
 find the three places that say `?v=` followed by a number, and raise each number by one

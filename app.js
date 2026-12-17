@@ -12,7 +12,8 @@ const ALIAS = {ai:'AI work','ai work':'AI work',commercial:'Commercial & branded
   trailer:'Trailers & edits',trailers:'Trailers & edits',edit:'Trailers & edits',edits:'Trailers & edits',
   narrative:'Narrative films',film:'Narrative films',films:'Narrative films',short:'Narrative films',
   social:'Social & TikTok',tiktok:'Social & TikTok',tiktoks:'Social & TikTok'};
-const ORDER = S.categories || [];
+let ORDER = S.categories || [];
+let HIDE = []; // sections set to "no" in the sections tab's show column
 const canon = c => {
   const k = c.trim().toLowerCase();
   return ORDER.find(o => o.toLowerCase() === k) || ALIAS[k] || c.trim();
@@ -91,7 +92,7 @@ let ITEMS = [];
 function render() {
   const cats = [...ORDER];
   ITEMS.forEach(it => it.cats.forEach(c => cats.includes(c) || cats.push(c)));
-  const used = cats.filter(c => ITEMS.some(it => it.cats.includes(c)) || (PV && PV.__showEmpty));
+  const used = cats.filter(c => !HIDE.includes(c) && (ITEMS.some(it => it.cats.includes(c)) || (PV && PV.__showEmpty)));
   $('nav').innerHTML = used.map(c => `<a href="#${slug(c)}">${esc(c)}</a>`).join('') + '<a href="#about">About</a><a href="#contact">Contact</a>';
   $('sections').innerHTML = used.map(c => {
     const list = ITEMS.map((it, i) => [it, i]).filter(([it]) => it.cats.includes(c));
@@ -374,10 +375,28 @@ $('yr').textContent = new Date().getFullYear();
 $('links').innerHTML = (S.email ? `<li><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></li>` : (PV ? `<li class="blank">Your email goes here</li>` : ''))
   + (S.links || []).map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
 
+// Section order from the sheet's sections tab: one section name per row, top to bottom.
+// An optional "show" column set to "no" hides that section. Sections not listed go at the end.
+async function sections(get) {
+  if (!S.sections || PV) return;
+  try {
+    const rows = parseCSV(await get(S.sections));
+    const h = (rows[0] || []).map(x => x.trim().toLowerCase());
+    const c = Math.max(0, h.indexOf('section')), sh = h.indexOf('show');
+    const list = rows.slice(1).map(r => ({n: (r[c] || '').trim(), show: sh < 0 ? '' : (r[sh] || '').trim().toLowerCase()})).filter(x => x.n);
+    if (!list.length) return;
+    const real = n => (S.categories || []).find(o => o.toLowerCase() === n.toLowerCase()) || ALIAS[n.toLowerCase()] || n;
+    ORDER = list.map(x => real(x.n));
+    HIDE = list.filter(x => /^(no|n|hide|hidden|false|0)$/.test(x.show)).map(x => real(x.n));
+  } catch {}
+}
+
 (async () => {
   let text = '';
   const get = async u => { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw 0; const t = await r.text(); if (!t.trim() || /^\s*</.test(t)) throw 0; return t; };
+  const order = sections(get);
   try { text = PV ? PV.__csv : await get(S.sheet || 'work.csv'); } catch { try { text = await get('work.csv'); } catch {} }
+  await order;
   clients();
   ITEMS = toItems(parseCSV(text));
   render();

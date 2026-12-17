@@ -31,6 +31,12 @@ window.SITE = {
     '1169226669': 1.34
   },
 
-  // Section order. A category typed in your list that isn't here gets its own section at the end.
+  // Section order from your sheet. Paste the "Publish to web" CSV link of the sheet's
+  // sections tab between the quotes. That tab lists one section per row, top to bottom,
+  // under the heading "section"; an optional "show" column set to "no" hides a section.
+  // Leave it empty ('') and the order below is used instead.
+  sections: '',
+
+  // Section order if there's no sections tab. A category typed in your list that isn't here gets its own section at the end.
   categories: ['AI work', 'Commercial & branded', 'Trailers & edits', 'Narrative films', 'Social & TikTok']
 };

@@ -109,7 +109,7 @@ function render() {
   }
 }
 
-// The top of the page: your clips playing silently behind your name, cut one after another.
+// The top of the page: your clips playing silently behind your name, in a random order, cut one after another.
 // Until the first clip is playing the background stays dark. Where video can't play
 // (preview page, reduced motion, or Vimeo fails), one still frame of the featured film shows instead.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -128,6 +128,8 @@ function hero() {
   box.innerHTML = '';
   if (!MOTION || still) return showStill();
   const loopFeatured = () => { if (f.src.kind === 'vimeo') box.append(bgv(f, true)); else showStill(); };
+  // A fresh random order of all the clips on every visit.
+  for (let i = clips.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [clips[i], clips[j]] = [clips[j], clips[i]]; }
   if (clips.length) reel(clips, box, loopFeatured);
   else loopFeatured();
 }

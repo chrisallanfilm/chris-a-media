@@ -75,12 +75,15 @@ async function lookup(it) {
 
 const name = it => it.title || it.autoTitle || 'Untitled';
 const time = s => s ? Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '';
-const img = it => it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy">` : `<span class="t">${esc(name(it))}</span>`;
+// A vertical video in a wide card shows whole, on a blurred copy of itself, so nothing is cropped or black.
+const img = (it, wide) => !it.thumb ? `<span class="t">${esc(name(it))}</span>`
+  : (it.vert && wide) ? `<img class="bg" src="${esc(it.thumb)}" alt="" loading="lazy"><img class="fg" src="${esc(it.thumb)}" alt="" loading="lazy">`
+  : `<img src="${esc(it.thumb)}" alt="" loading="lazy">`;
 
-function card(it, i, big) {
+function card(it, i, big, wide = true) {
   return `<button class="card${big ? ' big' : ''}" data-i="${i}">
-    <div class="thumb">${img(it)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
-    <h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}
+    <div class="thumb${it.vert && wide ? ' vt' : ''}">${img(it, wide)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
+    <div class="txt"><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}</div>
   </button>`;
 }
 
@@ -95,7 +98,7 @@ function render() {
     const vert = list.length && list.every(([it]) => it.src.v);
     return `<section class="band sec" id="${slug(c)}"><div class="wrap">
       <div class="head"><h2>${esc(c)}</h2><span>${list.length ? list.length + (list.length === 1 ? ' piece' : ' pieces') : ''}</span></div>
-      ${list.length ? `<div class="grid${vert ? ' v' : ''}">${list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !x.vert && !x.src.v))).join('')}</div>`
+      ${list.length ? `<div class="grid${vert ? ' v' : ''}">${list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !x.vert && !x.src.v), !vert)).join('')}</div>`
         : `<div class="empty">${esc(PV ? PV.__emptyText : 'Nothing here yet.')}</div>`}
     </div></section>`;
   }).join('');

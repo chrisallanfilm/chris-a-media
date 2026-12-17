@@ -337,7 +337,8 @@ function strip(list) {
 }
 async function clients() {
   let text = '';
-  try { text = PV ? PV.__clients : await (await fetch(S.clients || 'clients.csv', {cache: 'no-store'})).text(); } catch {}
+  const get = async u => { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw 0; const t = await r.text(); if (!t.trim() || /^\s*</.test(t)) throw 0; return t; };
+  try { text = PV ? PV.__clients : await get(S.clients || 'clients.csv'); } catch { try { text = await get('clients.csv'); } catch {} }
   const rows = parseCSV(text || '');
   const h = (rows[0] || []).map(x => x.trim().toLowerCase());
   const c = Math.max(0, h.indexOf('client')), l = h.indexOf('logo');
@@ -378,7 +379,8 @@ $('links').innerHTML = (S.email ? `<li><a href="mailto:${esc(S.email)}">${esc(S.
 
 (async () => {
   let text = '';
-  try { text = PV ? PV.__csv : await (await fetch(S.sheet || 'work.csv', {cache: 'no-store'})).text(); } catch {}
+  const get = async u => { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw 0; const t = await r.text(); if (!t.trim() || /^\s*</.test(t)) throw 0; return t; };
+  try { text = PV ? PV.__csv : await get(S.sheet || 'work.csv'); } catch { try { text = await get('work.csv'); } catch {} }
   clients();
   ITEMS = toItems(parseCSV(text));
   render();

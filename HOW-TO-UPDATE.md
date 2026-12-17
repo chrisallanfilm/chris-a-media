@@ -134,3 +134,11 @@ that whole shot (about 5 seconds of it if the shot is long).
 - **Replaced a video with a new cut of it under the same link:** run it the same way and type the Vimeo number in the box.
 - **A video it couldn't read** just plays your times exactly as typed.
 - GitHub pauses jobs that run on a timer after 60 days with no changes to the site, and emails you. Pressing **Enable workflow** on that page starts it again.
+
+## The picture that shows when your link is shared
+
+That picture is `share.jpg`. It's drawn from `tools/share/card.html` (your name and the viewfinder)
+on top of `tools/share/bg.png` (the background). To change it, open the **Actions** tab, pick
+**Make share image**, press **Run workflow**, and paste a link to a new background picture
+(or leave it empty to redraw with the saved one). Then change `share.jpg?v=1` in `index.html`
+to `?v=2`, so apps fetch the new picture instead of the one they remember.

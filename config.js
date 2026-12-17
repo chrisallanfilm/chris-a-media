@@ -6,11 +6,11 @@ window.SITE = {
   sheet: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTfVg1i1UvRMwy18rodeYz4B-upl4YruNcPz4EztXtny_DaQiOWLp1HOSo4tWASUTMLJ66Zd7Hn_b8F/pub?gid=1422623106&single=true&output=csv',
 
   // Contact. Leave email empty to hide it.
-  email: '',
+  email: 'chris.allan.film@gmail.com',
   links: [
-    ['Vimeo', 'https://vimeo.com/chrisallan']
+    ['Vimeo', 'https://vimeo.com/chrisallan'],
+    ['TikTok', 'https://www.tiktok.com/@the.night.owl.tapes']
     // ['Instagram', 'https://instagram.com/yourhandle'],
-    // ['TikTok', 'https://www.tiktok.com/@yourhandle'],
   ],
 
   // Clients in the strip under the top of the page. Paste the "Publish to web" CSV link

@@ -42,6 +42,8 @@ Add one row to the work list. Only the first two columns are required.
 | note | Optional. One line about the piece. |
 | featured | Type `yes` on one row to make it the big film at the top. |
 | clips | Optional. Moments to play behind your name, as start-end times (`0:40-0:46, 2:00-2:06`) or single times (`0:40` plays that whole shot). Vimeo only. Each clip starts and ends on the nearest real cut (see below). |
+| weight | Optional. How often this video comes up behind your name compared with the others. Empty = normal (featured rows get a little extra), `2` = about twice as often, `0.5` = half, `0` = never. |
+| max clips | Optional. A number limits how many of this video's clips are used. |
 
 - The order on the page is the order of the rows. Move a row up to move it up.
 - To hide a row without deleting it, put `#` in front of its link.
@@ -154,6 +156,7 @@ Optional. Add a tab named `clips` to the sheet, publish it as CSV, and paste the
 - `start` and `end` as `0:14` or seconds. Leave `end` empty to play the whole shot at `start`.
 - Empty `snap` moves the ends to the nearest real cut. `exact` plays precisely start to end.
 - Every other clip plays in a fresh random order each visit. If several rows say `first`, one of them is picked.
-- To stop one video dominating, add a `max clips` column to the **work** tab: a number limits how many of that video's clips are in the loop (which ones is random).
+- Videos take turns, not clips: a video with 10 clips comes up about as often as one with a single clip, and its clips rotate. The same video never plays twice in a row.
+- To change how often a video comes up, use the `weight` column in the **work** tab (see above). `max clips` there limits how many of its clips are used.
 - The video must also be a row in the work tab. With `?clips` on the URL the debug log says how many clips were read.
 - If the tab is empty or can't be loaded, the old `clips` column in the work tab is used.

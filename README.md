@@ -21,10 +21,12 @@ Add a row. Only the first two columns are needed:
 - **Category**: AI work, Commercial & branded, Trailers & edits, Narrative films, Social & TikTok.
   Short forms work too (ai, commercial, trailer, narrative, tiktok). Put a piece in two sections
   with a semicolon: `AI work; Narrative films`. Type a brand-new category and it gets its own section.
-- **featured**: `yes` on one row puts it in the big spot at the top.
+- **featured**: `yes` on one row puts it in the big spot at the top. Featured rows also come up a little more often behind your name.
+- **weight** (optional column): how often a video comes up behind your name. Empty = normal, `2` = twice as often, `0.5` = half, `0` = never.
 - **clips**: moments to play behind your name, as start-end times or single times, separated by commas
-  (`0:40-0:46, 2:00-2:06, 3:10`). Each clip snaps to the nearest real cut (cuts.json, found by the Find cuts job on GitHub). The site plays every clip in the sheet in order, top row first,
-  with a short crossfade, then starts over. Leave the whole column empty and the featured film
+  (`0:40-0:46, 2:00-2:06, 3:10`). Each clip snaps to the nearest real cut (cuts.json, found by the Find cuts job on GitHub). Videos take turns behind your name: each turn picks a
+  video, then the next of its clips, so a video with lots of clips doesn't take over. The same video
+  never plays twice in a row. Leave the whole column empty and the featured film
   plays from the start instead. Vimeo links only.
 - To hide a row without deleting it, put `#` in front of the link.
 - Links that work: Vimeo (public or unlisted), TikTok video links, YouTube.

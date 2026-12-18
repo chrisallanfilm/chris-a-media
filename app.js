@@ -41,9 +41,13 @@ function toItems(rows) {
     const link = g('link');
     if (!link || link.startsWith('#')) return null;
     return { link, cats: (g('category') || 'Other').split(/[;|\/]/).map(canon).filter(Boolean),
-      title: g('title'), role: g('role'), note: g('note'), featured: /^(y|yes|x|true|1)$/i.test(g('featured')), clips: g('clips'), max: parseInt(g('max clips'), 10) || 0, src: source(link) };
+      title: g('title'), role: g('role'), note: g('note'), featured: /^(y|yes|x|true|1)$/i.test(g('featured')), clips: g('clips'), max: parseInt(g('max clips'), 10) || 0, weight: weightOf(g('weight')), src: source(link) };
   }).filter(Boolean);
 }
+
+// The weight column: how often a video comes up behind your name compared with the others.
+// Empty means the default (1, or 1.5 for featured). 2 = about twice as often, 0.5 = half, 0 = never.
+function weightOf(x) { const n = parseFloat(String(x).replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; }
 
 function source(link) {
   let m;
@@ -121,7 +125,7 @@ function hero() {
   const f = ITEMS.find(it => it.featured) || ITEMS[0];
   if (!f) return;
   const clips = allClips();
-  const key = f.link + '|' + clips.map(c => c.it.link + c.a + '-' + c.b + (c.first ? 'f' : '') + (c.it.max || '')).join();
+  const key = f.link + '|' + clips.map(c => c.it.link + c.a + '-' + c.b + (c.first ? 'f' : '') + (c.it.max || '') + '/' + c.it.weight).join();
   if (key === heroKey) return;
   heroKey = key; heroRun++;
   document.querySelectorAll('.clipdbg').forEach(d => d.remove());
@@ -239,21 +243,49 @@ function allClips() {
   return CLIPTAB ? tabClips(vim) : vim.flatMap(clipsOf);
 }
 
-// The order the clips play in: a fresh shuffle on every visit. A clip marked "first" in the clips tab
-// opens the page (if several are marked, one of them is picked at random). A video's "max clips" number
-// in the work tab limits how many of its clips are in the loop; which ones is random each visit.
+// The order the clips play in, fresh on every visit. Videos take turns rather than clips, so a video
+// with lots of clips (Rescue) doesn't crowd out one with a single clip: each turn picks a video first
+// (by its weight), then the next of that video's clips. The same video never plays twice in a row, and
+// a video's clips all play once, in a random order, before any of them repeats.
+//   weight     work tab column. Empty = 1 (1.5 for featured), 2 = twice as often, 0 = left out.
+//   max clips  work tab column. Limits how many of a video's clips are used (which ones is random).
+//   first      clips tab. A clip marked "first" opens the page (one at random if several are).
+const FEATURED_WEIGHT = 1.5;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function arrange(clips) {
-  for (let i = clips.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [clips[i], clips[j]] = [clips[j], clips[i]]; }
+  shuffle(clips);
   const firsts = clips.filter(c => c.first);
   const open = firsts.length ? firsts[Math.floor(Math.random() * firsts.length)] : null;
-  const used = {}, out = [];
-  if (open) { out.push(open); used[open.it.src.id] = 1; }
+  const vids = new Map();
   for (const c of clips) {
-    if (c === open) continue;
     const id = c.it.src.id;
-    if ((used[id] = (used[id] || 0) + 1) > (c.it.max || Infinity)) continue;
-    out.push(c);
+    if (!vids.has(id)) vids.set(id, {w: c.it.weight ?? (c.it.featured ? FEATURED_WEIGHT : 1), all: [], bag: []});
+    const v = vids.get(id);
+    if (c === open || v.all.length < (c.it.max || Infinity)) v.all.push(c);
   }
+  const pool = [...vids.entries()].filter(([, v]) => v.w > 0 && v.all.length);
+  if (!pool.length) return open ? [open] : [];
+  if (pool.length === 1 && pool[0][1].all.length === 1) return pool[0][1].all;
+  const draw = v => {   // next clip of a video: a shuffled bag, refilled when empty, never the same clip twice running
+    if (!v.bag.length) { v.bag = shuffle(v.all.slice()); if (v.all.length > 1 && v.bag[v.bag.length - 1] === v.prev) v.bag.unshift(v.bag.pop()); }
+    return (v.prev = v.bag.pop());
+  };
+  const out = [];
+  let last = null;
+  if (open && vids.get(open.it.src.id).w > 0) {
+    const v = vids.get(open.it.src.id);
+    v.bag = shuffle(v.all.filter(c => c !== open)); v.prev = open;
+    out.push(open); last = open.it.src.id;
+  }
+  const total = clips.length;
+  const n = Math.max(80, total * 4);   // long enough that the loop rarely comes round; it repeats after this
+  while (out.length < n) {
+    const opts = pool.length > 1 ? pool.filter(([id]) => id !== last) : pool;
+    let r = Math.random() * opts.reduce((t, [, v]) => t + v.w, 0), pick = opts[opts.length - 1];
+    for (const o of opts) if ((r -= o[1].w) < 0) { pick = o; break; }
+    out.push(draw(pick[1])); last = pick[0];
+  }
+  out.unique = new Set(out).size;
   return out;
 }
 
@@ -279,6 +311,8 @@ function reel(clips, box, fallback, info) {
     if (stale()) return;
     if (!V) return fallback();
     let k = 0, cur = null, nxt = null, failed = 0;
+    const bad = new Set();   // clips that wouldn't load: skipped from then on
+    const adv = () => { for (let i = 0; i < clips.length; i++) { k = (k + 1) % clips.length; if (!bad.has(clips[k])) return clips[k]; } return null; };
     const prep = c => {
       const v = bgv(c.it, false, c.a), p = new V.Player(v), slot = {c, v, p, done: false};
       box.append(v);
@@ -288,13 +322,15 @@ function reel(clips, box, fallback, info) {
     const drop = slot => { clearInterval(slot.watch); slot.v.remove(); slot.p.destroy().catch(() => {}); };
     const go = async slot => {
       if (stale()) { [slot, cur, nxt].forEach(x => x && drop(x)); return; }
-      if (!slot) slot = prep(clips[k = (k + 1) % clips.length]);
+      if (!slot) { const c = adv(); if (!c) return stale() || fallback(); slot = prep(c); }
       const ok = await slot.ready;
       if (stale()) { [slot, cur, nxt].forEach(x => x && drop(x)); return; }
       if (!ok) {
-        log('skipped ' + name(slot.c)); drop(slot);
-        if (++failed >= clips.length) return stale() || fallback();
-        return go(prep(clips[k = (k + 1) % clips.length]));
+        log('skipped ' + name(slot.c)); bad.add(slot.c); drop(slot);
+        if (nxt === slot) nxt = null;
+        if (++failed >= (clips.unique || clips.length)) return stale() || fallback();
+        const c = adv(); if (!c) return stale() || fallback();
+        return go(prep(c));
       }
       failed = 0;
       const old = cur; cur = slot;
@@ -314,7 +350,7 @@ function reel(clips, box, fallback, info) {
       if (stale()) return [slot, old].forEach(x => x && drop(x));
       slot.v.classList.add('on'); log('playing ' + name(slot.c));
       if (old) requestAnimationFrame(() => drop(old));
-      if (clips.length > 1) nxt = prep(clips[k = (k + 1) % clips.length]);
+      if (clips.length > 1) { const c = adv(); nxt = c && c !== slot.c ? prep(c) : null; }
     };
     go(prep(clips[0]));
   });

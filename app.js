@@ -99,7 +99,7 @@ function card(it, i, big, wide = true, ap = false) {
   const m = wide === 'm';
   return `<button class="card${big ? ' big' : ''}${ap ? ' ap' : ''}" data-i="${i}"${m ? ` style="--ar:${arOf(it).toFixed(4)}"` : ''}>
     <div class="thumb${!m && odd(it, wide) && it.thumb ? ' vt' : ''}">${m ? (it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy">` : `<span class="t">${esc(name(it))}</span>`) : img(it, wide)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
-    <div class="txt"><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}</div>
+    <div class="txt"><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}${big ? '<span class="watch">Watch</span>' : ''}</div>
   </button>`;
 }
 

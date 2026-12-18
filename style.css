@@ -80,6 +80,11 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .grid.m .thumb{aspect-ratio:var(--ar)}
 .grid.m .rb{flex-basis:100%;height:0}
 .grid.m .card.solo{flex:1 1 100%;max-width:none}
+/* full-width card: the text centers under the video, a size up */
+.grid.m .card.solo .txt{text-align:center}
+.grid.m .card.solo h3{font-size:clamp(28px,3vw,44px);margin-top:18px}
+.grid.m .card.solo .r{font-size:15px}
+.grid.m .card.solo p{margin:8px auto 0;font-size:17px;max-width:60ch}
 .grid.m::after{content:"";flex:1e4 1 0}
 .grid.m .card h3{font-size:clamp(20px,1.8vw,26px)}
 .card{display:block;width:100%;align-self:start;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}

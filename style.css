@@ -88,6 +88,7 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .grid .card.solo .txt{text-align:center}
 .grid .card.solo h3{font-size:clamp(28px,3vw,44px);margin-top:18px}
 .grid .card.solo .r{font-size:15px}
+.grid .card.solo .pill{font-size:13px}
 .grid .card.solo p{margin:8px auto 0;font-size:17px;max-width:60ch}
 .grid.m::after{content:"";flex:1e4 1 0}
 .grid.m .card h3{font-size:clamp(20px,1.8vw,26px)}
@@ -115,6 +116,19 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .card h3{font-size:clamp(24px,2.2vw,30px);margin-top:14px;text-transform:uppercase;transition:color .2s}
 .card:hover h3{color:var(--red)}
 .card .r{color:var(--red);font-size:13px;font-weight:700;margin-top:3px}
+/* Role pills: each role its own color (--h), on cards, in the video popup and in the filter bar */
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font:700 12px/1.5 Manrope,sans-serif;letter-spacing:.01em;
+  color:hsl(var(--h) 85% 72%);background:hsl(var(--h) 55% 50% / .14);border:1px solid hsl(var(--h) 60% 60% / .35);cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.pill:hover,.pill.on{background:hsl(var(--h) 70% 58%);border-color:hsl(var(--h) 70% 58%);color:#0b0a09}
+.pill i{font-style:normal;opacity:.6;font-weight:600}
+.pill.all{--h:30;color:var(--ink);background:transparent;border-color:#3a352f}
+.pill.all:hover{background:var(--card);color:var(--ink);border-color:#5a534a}
+.grid .card.solo .pills{justify-content:center}
+.rolebar{padding:clamp(28px,4vw,48px) max(5vw,16px) 0}
+.rolebar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rolebar .lab{color:var(--dim);font-size:13px;font-weight:600;margin-right:6px}
+.rolebar .pill{font-size:13px;padding:6px 13px;min-height:34px}
 .card p{color:var(--dim);font-size:15px;margin:5px 0 0;max-width:52ch}
 .card.big h3{font-size:clamp(30px,3.4vw,46px)}
 .empty{border:1px dashed #4a433c;border-radius:10px;padding:22px;color:var(--dim);max-width:640px}

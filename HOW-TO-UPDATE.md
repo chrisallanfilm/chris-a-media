@@ -38,7 +38,7 @@ Add one row to the work list. Only the first two columns are required.
 | link | The Vimeo link (TikTok and YouTube links work too). |
 | category | AI work, Commercial & branded, Trailers & edits, Narrative films, or Social & TikTok. For two sections, separate them with a comma or semicolon: `AI work, Narrative films` (a multi-select dropdown does this for you). A new word makes a new section. |
 | title | Optional. Leave empty to use the title from Vimeo. |
-| role | Optional. What you did, like `Editor` or `Writer, director`. |
+| role | Your roles, separated by commas (`Writer, director, AI producer`). Each one shows as a colored pill; clicking a pill (or one in the bar above the sections) shows only the videos with that role. Same spelling = same pill (capitals don't matter). |
 | note | Optional. One line about the piece. |
 | clips | Optional. Moments to play behind your name, as start-end times (`0:40-0:46, 2:00-2:06`) or single times (`0:40` plays that whole shot). Vimeo only. Each clip starts and ends on a real cut if one is within 1 second of your time (see below). |
 | weight | Optional. How often this video comes up behind your name compared with the others. Empty = normal, `2` = about twice as often, `0.5` = half, `0` = never. |

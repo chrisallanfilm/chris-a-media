@@ -99,19 +99,34 @@ function card(it, i, big, wide = true, ap = false) {
   const m = wide === 'm';
   return `<button class="card${big ? ' big' : ''}${ap ? ' ap' : ''}" data-i="${i}"${m ? ` style="--ar:${arOf(it).toFixed(4)}"` : ''}>
     <div class="thumb${!m && odd(it, wide) && it.thumb ? ' vt' : ''}">${m ? (it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy">` : `<span class="t">${esc(name(it))}</span>`) : img(it, wide)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
-    <div class="txt"><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}${big ? '<span class="watch">Watch</span>' : ''}</div>
+    <div class="txt"><h3>${esc(name(it))}</h3>${it.role ? `<div class="r pills">${pills(it)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}${big ? '<span class="watch">Watch</span>' : ''}</div>
   </button>`;
 }
 
 let ITEMS = [];
+// Roles: the role column, split at commas, each one a colored pill. Clicking one shows only the videos
+// with that role (ROLE is its key: lowercase). Each role keeps the same color everywhere.
+let ROLE = '';
+const roleKey = r => r.trim().toLowerCase();
+const rolesOf = it => (it.role || '').split(',').map(r => r.trim()).filter(Boolean).map(r => ({key: roleKey(r), label: r[0].toUpperCase() + r.slice(1)}));
+const HUES = [4, 28, 50, 95, 150, 185, 210, 245, 280, 320];
+// Every role gets its own color: the roles in alphabetical order take the palette in turn (so adding a
+// new role can shift some colors; they never clash). Past 10 roles, colors repeat.
+let HUEMAP = new Map();
+const setHues = () => { HUEMAP = new Map([...new Set(ITEMS.flatMap(it => rolesOf(it).map(r => r.key)))].sort().map((k, i) => [k, HUES[(i * 3) % HUES.length]])); };
+const hueOf = k => HUEMAP.get(k) ?? 30;
+const pills = it => rolesOf(it).map(r => `<span class="pill${r.key === ROLE ? ' on' : ''}" data-role="${esc(r.key)}" style="--h:${hueOf(r.key)}" title="Show all ${esc(r.label)} work">${esc(r.label)}</span>`).join('');
 let TOP = null;   // the backup film behind your name if the clips can't play: the first video in the top section
 function render() {
+  setHues();
   const cats = [...ORDER];
   ITEMS.forEach(it => it.cats.forEach(c => cats.includes(c) || cats.push(c)));
-  const used = cats.filter(c => !HIDE.includes(c) && (ITEMS.some(it => it.cats.includes(c)) || (PV && PV.__showEmpty)));
+  const all = cats.filter(c => !HIDE.includes(c) && (ITEMS.some(it => it.cats.includes(c)) || (PV && PV.__showEmpty)));
+  const keep = it => !ROLE || rolesOf(it).some(r => r.key === ROLE);
+  const used = ROLE ? all.filter(c => ITEMS.some(it => it.cats.includes(c) && keep(it))) : all;
   $('nav').innerHTML = used.map(c => `<a href="#${slug(c)}">${esc(c)}</a>`).join('') + '<a href="#about">About</a><a href="#contact">Contact</a>';
   $('sections').innerHTML = used.map(c => {
-    const list = ITEMS.map((it, i) => [it, i]).filter(([it]) => it.cats.includes(c));
+    const list = ITEMS.map((it, i) => [it, i]).filter(([it]) => it.cats.includes(c) && keep(it));
     const isV = it => it.src.v || it.vert;
     // Layout: vertical / wide as set; mixed = rows where each card keeps its video's shape;
     // auto (or empty) = vertical if every video is vertical, wide if none are, mixed if both.
@@ -126,7 +141,8 @@ function render() {
         : `<div class="empty">${esc(PV ? PV.__emptyText : 'Nothing here yet.')}</div>`}
     </div></section>`;
   }).join('');
-  TOP = (used.length && ITEMS.find(it => it.cats.includes(used[0]))) || ITEMS[0];
+  roleBar(keep);
+  TOP = (all.length && ITEMS.find(it => it.cats.includes(all[0]))) || ITEMS[0];
   fitRows();
   cardReels();
 }
@@ -432,6 +448,29 @@ function reel(clips, box, fallback, info, opt = {}) {
 }
 
 // Silent preview when the pointer rests on a card (live site, mouse only).
+// The role bar above the sections: every role as a pill (most-used first), the chosen one lit, and a way back.
+function roleBar(keep) {
+  const n = new Map();
+  ITEMS.forEach(it => rolesOf(it).forEach(r => n.set(r.key, {label: (n.get(r.key) || r).label, c: (n.get(r.key)?.c || 0) + 1})));
+  const list = [...n.entries()].sort((a, b) => b[1].c - a[1].c);
+  let bar = $('rolebar');
+  if (!bar) { bar = Object.assign(document.createElement('div'), {id: 'rolebar', className: 'rolebar'}); $('sections').before(bar); }
+  if (list.length < 2) { bar.innerHTML = ''; return; }
+  const shown = ROLE ? ITEMS.filter(keep).length : 0;
+  bar.innerHTML = `<div class="wrap"><span class="lab">${ROLE ? `Showing ${shown} ${shown === 1 ? 'piece' : 'pieces'}` : 'Filter by role'}</span>
+    ${list.map(([k, v]) => `<button class="pill${k === ROLE ? ' on' : ''}" data-role="${esc(k)}" style="--h:${hueOf(k)}" aria-pressed="${k === ROLE}">${esc(v.label)} <i>${v.c}</i></button>`).join('')}
+    ${ROLE ? '<button class="pill all" data-role="">Show all ×</button>' : ''}</div>`;
+}
+// Choose a role (or '' for everything). It's a step in the browser history, so Back undoes it.
+function setRole(key, push = true) {
+  if (key === ROLE) key = push ? '' : key;   // clicking the lit pill again turns the filter off
+  ROLE = key;
+  render();
+  if (push) history.pushState(ROLE ? {role: ROLE} : null, '', ROLE ? '#role/' + encodeURIComponent(ROLE) : location.pathname + location.search);
+  const top = $('rolebar').getBoundingClientRect().top + scrollY - (document.querySelector('header')?.offsetHeight || 0) - 10;
+  if (scrollY > top) scrollTo({top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'});
+}
+
 // Mixed layout: a wide video that ends up alone on its row (after a "new row", or because nothing else
 // fit beside it) spans the full width. Rows are only known once the page is laid out, so this measures
 // them, and again whenever the window changes size.
@@ -650,7 +689,7 @@ function open(i, fromHistory = false) {
   d.style.setProperty('--ar', arOf(it).toFixed(4));   // the player takes the video's own shape, so there are no empty sides
   const site = {vimeo:'Vimeo', tiktok:'TikTok', youtube:'YouTube'}[it.src.kind] || 'site';
   d.innerHTML = `<div class="player">${player(it)}</div>
-    <div class="meta"><div><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}</div>
+    <div class="meta"><div><h3>${esc(name(it))}</h3>${it.role ? `<div class="r pills">${pills(it)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}</div>
     <div class="x"><a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">Watch on ${site}</a><button class="btn" id="close">Close</button></div></div>`;
   d.showModal();
   $('cur').classList.remove('on');
@@ -678,11 +717,31 @@ $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) shut(); });
 const fromHash = () => {
   const m = location.hash.match(/^#watch\/(.+)$/), d = $('dlg');
   const i = m ? ITEMS.findIndex(it => slug(name(it)) === decodeURIComponent(m[1])) : -1;
-  if (i >= 0) { if (!d.open) open(i, true); }
-  else if (d.open) shut(true);
+  if (i >= 0) { if (!d.open) open(i, true); return; }
+  if (d.open) shut(true);
+  const r = location.hash.match(/^#role\/(.+)$/), want = r ? decodeURIComponent(r[1]) : (history.state?.role || '');
+  if (want !== ROLE) { ROLE = want; render(); }
 };
 addEventListener('popstate', fromHash);
-document.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) open(+b.dataset.i); });
+document.addEventListener('click', e => {
+  const p = e.target.closest('[data-role]');
+  if (p) {
+    e.preventDefault(); e.stopPropagation();
+    if ($('dlg').contains(p)) {   // from the video popup: swap the video's history step for the filter
+      history.replaceState(p.dataset.role ? {role: p.dataset.role} : null, '', '#role/' + encodeURIComponent(p.dataset.role));
+      shut(true); ROLE = ''; setRole(p.dataset.role, false);
+      return;
+    }
+    return setRole(p.dataset.role);
+  }
+  const a = e.target.closest('a[href^="#"]');
+  if (a && a.getAttribute('href').length > 1 && !a.closest('dialog')) {   // menu links: scroll there without adding history steps
+    const t = document.getElementById(a.getAttribute('href').slice(1));
+    if (t) { e.preventDefault(); t.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); if (!ROLE) history.replaceState(history.state, '', a.getAttribute('href')); }
+    return;
+  }
+  const b = e.target.closest('[data-i]'); if (b) open(+b.dataset.i);
+});
 $('yr').textContent = new Date().getFullYear();
 $('links').innerHTML = (S.email ? `<li><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></li>` : (PV ? `<li class="blank">Your email goes here</li>` : ''))
   + (S.links || []).map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('');
@@ -742,6 +801,8 @@ async function sections(get) {
   await order;
   clients();
   ITEMS = toItems(parseCSV(text));
+  const r0 = location.hash.match(/^#role\/(.+)$/);
+  if (r0) ROLE = decodeURIComponent(r0[1]);   // a shared link to one role
   render();
   if (location.hash.startsWith('#watch/')) fromHash();   // a shared link to one video opens it
   // Start the clips behind your name right away; they only need the links, not each video's details.

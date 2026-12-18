@@ -180,6 +180,10 @@ Optional. Add a tab named `clips` to the sheet, publish it as CSV, and paste the
 - `start` and `end` as `0:14` or seconds. Leave `end` empty to play the whole shot at `start`.
 - Empty `snap` moves the ends to the nearest real cut. `exact` plays precisely start to end.
 - Every other clip plays in a fresh random order each visit. If several rows say `first`, one of them is picked.
+- **Vertical videos** (TikToks etc. uploaded to Vimeo) work too. On phones every clip plays full-screen. On computers,
+  vertical clips play three at a time side by side (a triptych), each from a different video, mixed in with the wide clips.
+  A triptych lasts as long as its shortest clip. To get more or fewer triptychs, change `verticalMix` in `config.js`
+  (2 = twice as many, 0 = none on computers). With fewer than 3 vertical clips, computers leave them out.
 - A clip doesn't play again until at least 8 other clips have played (change the number at `clipGap` in `config.js`).
 - Videos take turns, not clips: a video with 10 clips comes up about as often as one with a single clip, and its clips rotate. The same video never plays twice in a row.
 - To change how often a video comes up, use the `weight` column in the **work** tab (see above). `max clips` there limits how many of its clips are used.

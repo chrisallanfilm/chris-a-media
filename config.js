@@ -26,6 +26,9 @@ window.SITE = {
 
   // Clips behind your name: a clip doesn't play again until at least this many other clips have played.
   clipGap: 8,
+  // On wide screens, vertical clips play three at a time side by side. 1 = they get their fair share of
+  // the reel; 2 = twice as many triptychs; 0.5 = half; 0 = no vertical clips on wide screens.
+  verticalMix: 1,
 
   // Opening-reel control tab (optional). After you add a "clips" tab to your sheet and publish it
   // (File > Share > Publish to web > that tab > CSV), paste its link between the quotes.

@@ -60,6 +60,7 @@ function source(link) {
   return {kind:'link'};
 }
 
+const lookupOnce = it => it._lk || (it._lk = lookup(it));
 async function lookup(it) {
   if (PV) { Object.assign(it, PV[it.link] || {}); return; }
   const key = 'm:' + it.link;
@@ -136,11 +137,14 @@ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const MOTION = S.motion !== false && !PV;
 let heroKey = '', heroRun = 0;
+const TALL = matchMedia('(max-aspect-ratio: 1/1)');
+TALL.addEventListener?.('change', () => ITEMS.length && hero());
 function hero() {
   const f = TOP || ITEMS[0];
   if (!f) return;
   const clips = allClips();
-  const key = f.link + '|' + clips.map(c => c.it.link + c.a + '-' + c.b + (c.first ? 'f' : '') + (c.it.max || '') + '/' + c.it.weight).join();
+  const tall = TALL.matches;   // phones and other tall screens: every clip plays full-screen; wide screens: vertical clips in triptychs
+  const key = f.link + '|' + tall + '|' + clips.map(c => c.it.link + c.a + '-' + c.b + (c.first ? 'f' : '') + (c.it.max || '') + '/' + c.it.weight + (c.it.vert ? 'v' : '')).join();
   if (key === heroKey) return;
   heroKey = key; heroRun++;
   document.querySelectorAll('.clipdbg').forEach(d => d.remove());
@@ -149,7 +153,7 @@ function hero() {
   box.innerHTML = '';
   if (!MOTION || still) return showStill();
   const loopFeatured = () => { if (f.src.kind === 'vimeo') box.append(bgv(f, true)); else showStill(); };
-  const play = arrange(clips);
+  const play = arrange(clips, {tri: !tall});
   if (play.length) reel(play, box, loopFeatured, CLIPINFO);
   else loopFeatured();
 }
@@ -162,6 +166,7 @@ function bgv(it, loop, at) {
   const h = it.h || it.src.h, v = document.createElement('iframe');
   v.className = 'bgv'; v.title = ''; v.tabIndex = -1; v.setAttribute('aria-hidden', 'true'); v.allow = 'autoplay';
   v.style.setProperty('--z', zoomOf(it));
+  v.style.setProperty('--ar', arOf(it).toFixed(4));
   v.src = `https://player.vimeo.com/video/${it.src.id}?${h ? 'h=' + h + '&' : ''}background=1&muted=1&loop=${loop ? 1 : 0}&autopause=0&dnt=1${at ? '#t=' + at + 's' : ''}`;
   if (loop) v.onload = () => setTimeout(() => v.classList.add('on'), 800);
   return v;
@@ -268,10 +273,10 @@ function allClips() {
 //   max clips  work tab column. Limits how many of a video's clips are used (which ones is random).
 //   first      clips tab. A clip marked "first" opens the page (one at random if several are).
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function arrange(clips) {
+function arrange(clips, opt = {}) {
   shuffle(clips);
   const firsts = clips.filter(c => c.first);
-  const open = firsts.length ? firsts[Math.floor(Math.random() * firsts.length)] : null;
+  let open = firsts.length ? firsts[Math.floor(Math.random() * firsts.length)] : null;
   const vids = new Map();
   for (const c of clips) {
     const id = c.it.src.id;
@@ -279,12 +284,26 @@ function arrange(clips) {
     const v = vids.get(id);
     if (c === open || v.all.length < (c.it.max || Infinity)) v.all.push(c);
   }
-  const pool = [...vids.entries()].filter(([, v]) => v.w > 0 && v.all.length);
+  let pool = [...vids.entries()].filter(([, v]) => v.w > 0 && v.all.length);
+  // Triptychs (wide screens): vertical videos don't get turns of their own; instead one shared "triptych"
+  // turn shows three vertical clips side by side. It comes up a third as often as their weights add to,
+  // since each triptych shows three of them (config.js: verticalMix scales it). Needs 3+ vertical clips;
+  // with fewer, vertical videos are left out on wide screens.
+  const isVc = c => !!(c.it.vert || c.it.src.v);
+  let verts = [];
+  if (opt.tri) {
+    verts = pool.filter(([, v]) => isVc(v.all[0]));
+    pool = pool.filter(([, v]) => !isVc(v.all[0]));
+    const vn = verts.reduce((t, [, v]) => t + v.all.length, 0);
+    if (vn >= 3) pool.push(['__tri', {w: verts.reduce((t, [, v]) => t + v.w, 0) / 3 * (S.verticalMix ?? 1), all: [], bag: [], tri: true}]);
+    else verts = [];
+    if (open && isVc(open)) open = null;
+  }
   if (!pool.length) return open ? [open] : [];
-  if (pool.length === 1 && pool[0][1].all.length === 1) return pool[0][1].all;
+  if (pool.length === 1 && pool[0][1].all.length === 1 && !pool[0][1].tri) return pool[0][1].all;
   // A clip doesn't come back until at least GAP other clips have played (config.js: clipGap). The gap is
   // kept to under half the clips there are, so the order still shuffles when there aren't many.
-  const uniq = pool.reduce((t, [, v]) => t + v.all.length, 0);
+  const uniq = pool.reduce((t, [, v]) => t + v.all.length, 0) + verts.reduce((t, [, v]) => t + v.all.length, 0);
   const GAP = Math.max(uniq > 1 ? 1 : 0, Math.min(S.clipGap ?? 8, Math.floor((uniq - 1) / 2)));
   const out = [], seen = new Map();   // clip -> where it last played in out
   const recent = c => seen.has(c) && out.length - seen.get(c) <= GAP;
@@ -297,16 +316,37 @@ function arrange(clips) {
     const v = vids.get(open.it.src.id);
     v.bag = shuffle(v.all.slice()); take(v, open); last = open.it.src.id;
   }
+  // How many vertical videos have a clip free of the gap right now.
+  const triFree = () => verts.filter(([, v]) => peek(v)).length >= 3 ? 3 : verts.reduce((t, [, v]) => t + v.all.filter(c => !recent(c)).length, 0);
+  // Three vertical clips, from three different videos when there are enough, chosen by weight.
+  const triptych = relax => {
+    const picked = [], used = new Set();
+    for (let k = 0; k < 3; k++) {
+      let cand = verts.filter(([id, v]) => !used.has(id) && peek(v));
+      if (!cand.length) cand = verts.filter(([, v]) => v.all.some(c => !recent(c) && !picked.includes(c)));
+      if (!cand.length) cand = verts;
+      let r = Math.random() * cand.reduce((t, [, v]) => t + v.w, 0), o = cand[cand.length - 1];
+      for (const x of cand) if ((r -= x[1].w) < 0) { o = x; break; }
+      const [id, v] = o;
+      let c = peek(v);
+      if (!c || picked.includes(c)) c = v.all.filter(x => !picked.includes(x)).sort((x, y) => (seen.get(x) ?? -1) - (seen.get(y) ?? -1))[0] || v.all[0];
+      const i = v.bag.indexOf(c); if (i >= 0) v.bag.splice(i, 1);
+      picked.push(c); used.add(id);
+    }
+    picked.forEach(c => seen.set(c, out.length));
+    out.push({tri: picked, it: picked[0].it, a: 0, b: Math.min(...picked.map(c => c.b - c.a))});
+  };
   const n = Math.max(120, uniq * 6);   // long enough that the loop rarely comes round; it repeats after this
   while (out.length < n) {
     const other = pool.length > 1 ? pool.filter(([id]) => id !== last) : pool;
-    let opts = other.filter(([, v]) => peek(v));
+    let opts = other.filter(([, v]) => v.tri ? triFree() >= 3 : peek(v));
     const relax = !opts.length;   // nothing is free of the gap (only happens with very few clips): play the longest-unplayed
     if (relax) opts = other;
     let r = Math.random() * opts.reduce((t, [, v]) => t + v.w, 0), pick = opts[opts.length - 1];
     for (const o of opts) if ((r -= o[1].w) < 0) { pick = o; break; }
     const v = pick[1];
-    take(v, relax ? oldest(v) : peek(v)); last = pick[0];
+    if (v.tri) triptych(relax); else take(v, relax ? oldest(v) : peek(v));
+    last = pick[0];
   }
   out.unique = new Set(out).size;
   return out;
@@ -327,7 +367,8 @@ function reel(clips, box, fallback, info, opt = {}) {
   if (dbg) { dbg.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font:12px/1.4 monospace;background:rgba(0,0,0,.75);color:#fff;padding:6px 8px;max-width:90vw;white-space:pre'; document.body.append(dbg); }
   const log = t => { if (!dbg) return; const l = (dbg.textContent ? dbg.textContent.split('\n') : []).concat(new Date().toLocaleTimeString() + ' ' + t); dbg.textContent = l.slice(-8).join('\n'); };
   if (info) log(info);
-  const name = c => `${c.it.title || c.it.autoTitle || c.it.src.id} ${c.a.toFixed(1)}-${c.b.toFixed(1)}`;
+  const one = c => `${c.it.title || c.it.autoTitle || c.it.src.id} ${c.a.toFixed(1)}-${c.b.toFixed(1)}`;
+  const name = c => c.tri ? 'triptych: ' + c.tri.map(one).join(' | ') : one(c);
   const within = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(false), ms))]);
   const run = heroRun, stale = opt.stale || (() => run !== heroRun);
   api.then(V => {
@@ -336,20 +377,30 @@ function reel(clips, box, fallback, info, opt = {}) {
     let k = 0, cur = null, nxt = null, failed = 0;
     const bad = new Set();   // clips that wouldn't load: skipped from then on
     const adv = () => { for (let i = 0; i < clips.length; i++) { k = (k + 1) % clips.length; if (!bad.has(clips[k])) return clips[k]; } return null; };
+    // A slot is one clip, or a triptych: three vertical clips side by side. A triptych runs as long as its
+    // shortest clip; that clip's player (the lead) decides when it ends.
     const prep = c => {
-      const v = bgv(c.it, false, c.a), p = new V.Player(v), slot = {c, v, p, done: false};
+      const parts = c.tri || [c];
+      let v;
+      const ps = parts.map(x => { const f = bgv(x.it, false, x.a); return {x, f, p: new V.Player(f)}; });
+      if (c.tri) {
+        v = Object.assign(document.createElement('div'), {className: 'tri'});
+        ps.forEach(q => { const d = document.createElement('div'); d.append(q.f); v.append(d); });
+      } else v = ps[0].f;
       box.append(v);
-      slot.ready = within(p.ready().then(() => p.setCurrentTime(c.a)).then(() => p.pause()).then(() => true, () => false), 8000);
+      const lead = ps.reduce((m, q) => q.x.b - q.x.a < m.x.b - m.x.a ? q : m);
+      const slot = {c: {...c, a: lead.x.a, b: lead.x.b}, orig: c, v, p: lead.p, ps, done: false};
+      slot.ready = within(Promise.all(ps.map(q => q.p.ready().then(() => q.p.setCurrentTime(q.x.a)).then(() => q.p.pause()))).then(() => true, () => false), 8000);
       return slot;
     };
-    const drop = slot => { clearInterval(slot.watch); slot.v.remove(); slot.p.destroy().catch(() => {}); };
+    const drop = slot => { clearInterval(slot.watch); slot.v.remove(); slot.ps.forEach(q => q.p.destroy().catch(() => {})); };
     const go = async slot => {
       if (stale()) { [slot, cur, nxt].forEach(x => x && drop(x)); return; }
       if (!slot) { const c = adv(); if (!c) return stale() || fallback(); slot = prep(c); }
       const ok = await slot.ready;
       if (stale()) { [slot, cur, nxt].forEach(x => x && drop(x)); return; }
       if (!ok) {
-        log('skipped ' + name(slot.c)); bad.add(slot.c); drop(slot);
+        log('skipped ' + name(slot.c)); bad.add(slot.orig); drop(slot);
         if (nxt === slot) nxt = null;
         if (++failed >= (clips.unique || clips.length)) return stale() || fallback();
         const c = adv(); if (!c) return stale() || fallback();
@@ -368,12 +419,12 @@ function reel(clips, box, fallback, info, opt = {}) {
       // If the clip stops moving or runs well past its end, move on anyway.
       const t0 = Date.now(), span = (slot.c.b - slot.c.a) * 1000;
       slot.watch = setInterval(() => { if (stale()) return [slot, nxt].forEach(x => x && drop(x)); if (Date.now() - last > 6000 || Date.now() - t0 > span + 8000) next(); }, 1000);
-      await slot.p.setCurrentTime(slot.c.a).catch(() => {});
-      await slot.p.play().catch(() => {});
+      await Promise.all(slot.ps.map(q => q.p.setCurrentTime(q.x.a).catch(() => {})));
+      await Promise.all(slot.ps.map(q => q.p.play().catch(() => {})));
       if (stale()) return [slot, old].forEach(x => x && drop(x));
       slot.v.classList.add('on'); log('playing ' + name(slot.c));
       if (old) requestAnimationFrame(() => drop(old));
-      if (clips.length > 1) { const c = adv(); nxt = c && c !== slot.c ? prep(c) : null; }
+      if (clips.length > 1) { const c = adv(); nxt = c && c !== slot.orig ? prep(c) : null; }
     };
     go(prep(clips[0]));
   });
@@ -645,8 +696,12 @@ async function sections(get) {
   // Start the clips behind your name right away; they only need the links, not each video's details.
   CUTS = await cuts;
   CLIPTAB = await tab;
+  // The reel needs to know which clip videos are vertical (from Vimeo) before it starts. Usually this is
+  // already saved in the browser from an earlier visit; otherwise wait at most 2.5 seconds for it.
+  const clipVids = [...new Set(allClips().map(c => c.it))];
+  await Promise.race([Promise.all(clipVids.map(lookupOnce)), new Promise(r => setTimeout(r, 2500))]);
   hero();
-  await Promise.all(ITEMS.map(lookup));
+  await Promise.all(ITEMS.map(lookupOnce));
   render();
   hero();
 })();

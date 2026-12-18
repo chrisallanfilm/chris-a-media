@@ -29,7 +29,14 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .slides{position:absolute;inset:0;z-index:-2}
 .slides .s{position:absolute;inset:0}
 .slides .s img{width:100%;height:100%;object-fit:cover}
-.bgv{position:absolute;top:50%;left:50%;width:100vw;height:56.25vw;min-height:100%;min-width:177.78vh;transform:translate(-50%,-50%) scale(var(--z,1));border:0;pointer-events:none;opacity:0}
+.slides{container-type:size}
+/* A background video covers its box at its own shape (--ar, from Vimeo), cropping what doesn't fit. */
+.bgv{position:absolute;top:50%;left:50%;width:max(100cqw,calc(100cqh * var(--ar,1.7778)));height:max(100cqh,calc(100cqw / var(--ar,1.7778)));transform:translate(-50%,-50%) scale(var(--z,1));border:0;pointer-events:none;opacity:0}
+/* Triptych: three vertical clips side by side across the top of the page. */
+.tri{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:#000;opacity:0;pointer-events:none}
+.tri>div{position:relative;overflow:hidden;container-type:size}
+.tri .bgv,.tri.on .bgv{opacity:1}
+.tri.on{opacity:1}
 .bgv.on{opacity:1}
 .shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 45%,rgba(0,0,0,.85) 100%),linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,0) 60%)}
 .vf i{position:absolute;width:34px;height:34px;border:2px solid rgba(255,255,255,.75)}

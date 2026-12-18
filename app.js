@@ -548,7 +548,7 @@ if (fine) {
   const cur = $('cur');
   addEventListener('pointermove', e => {
     cur.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
-    cur.classList.toggle('on', !!e.target.closest('.card'));
+    cur.classList.toggle('on', !!e.target.closest('.card .thumb'));   // only over the picture: the text and pills keep a normal pointer
   }, {passive: true});
   document.addEventListener('pointerleave', () => cur.classList.remove('on'));
 }

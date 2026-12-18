@@ -149,7 +149,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 /* PLAY bubble that follows the pointer over work */
 #cur{position:fixed;left:0;top:0;z-index:30;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:800 15px Manrope,sans-serif;text-transform:uppercase;letter-spacing:.06em;pointer-events:none;opacity:0;scale:.3;transition:opacity .2s,scale .25s}
 #cur.on{opacity:1;scale:1}
-@media(hover:hover) and (pointer:fine){.card{cursor:none}}
+@media(hover:hover) and (pointer:fine){.card{cursor:pointer}.card .thumb{cursor:none}}
 
 dialog{--ar:1.7778;border:0;padding:0;background:var(--bg2);color:var(--ink);border-radius:10px;width:min(1180px,94vw,calc((92vh - 190px) * var(--ar)));max-height:92vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.9)}

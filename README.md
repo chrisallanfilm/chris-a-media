@@ -14,8 +14,8 @@ lands in the section you name. Clicking a piece plays it on the page.
 Add a row. Only the first two columns are needed:
 
 | link | category | title | role | note | clips |
-|---|---|---|---|---|---|---|
-| https://vimeo.com/123456789 | AI work | (optional, overrides Vimeo's title) | Editor | One line about it | yes | 0:40-0:46, 2:00-2:06 |
+|---|---|---|---|---|---|
+| https://vimeo.com/123456789 | AI work | (optional, overrides Vimeo's title) | Editor | One line about it | 0:40-0:46, 2:00-2:06 |
 
 - **Order on the page = order in the sheet.** Move a row up to move it up.
 - **Category**: AI work, Commercial & branded, Trailers & edits, Narrative films, Social & TikTok.

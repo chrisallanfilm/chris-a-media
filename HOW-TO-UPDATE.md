@@ -36,13 +36,14 @@ Add one row to the work list. Only the first two columns are required.
 | column | what goes in it |
 |---|---|
 | link | The Vimeo link (TikTok and YouTube links work too). |
-| category | AI work, Commercial & branded, Trailers & edits, Narrative films, or Social & TikTok. For two sections, use a semicolon: `AI work; Narrative films`. A new word makes a new section. |
+| category | AI work, Commercial & branded, Trailers & edits, Narrative films, or Social & TikTok. For two sections, separate them with a comma or semicolon: `AI work, Narrative films` (a multi-select dropdown does this for you). A new word makes a new section. |
 | title | Optional. Leave empty to use the title from Vimeo. |
 | role | Optional. What you did, like `Editor` or `Writer, director`. |
 | note | Optional. One line about the piece. |
 | clips | Optional. Moments to play behind your name, as start-end times (`0:40-0:46, 2:00-2:06`) or single times (`0:40` plays that whole shot). Vimeo only. Each clip starts and ends on the nearest real cut (see below). |
 | weight | Optional. How often this video comes up behind your name compared with the others. Empty = normal, `2` = about twice as often, `0.5` = half, `0` = never. |
 | max clips | Optional. A number limits how many of this video's clips are used. |
+| new row | Optional. `yes` starts a new row at this video in sections with the mixed layout. |
 
 - The order on the page is the order of the rows. Move a row up to move it up.
 - To hide a row without deleting it, put `#` in front of its link.
@@ -78,20 +79,24 @@ file name matches the client's name exactly as the rule above says.
 
 Add a tab named **sections** to your Google Sheet (no publishing needed). Row 1 is the headings:
 
-| section | show | layout | autoplay |
-|---|---|---|---|
-| Featured work | | | yes |
-| Social & TikTok | | vertical | |
-| AI work | | | |
-| Commercial & branded | | wide | |
-| Trailers & edits | no | | |
+| section | show | layout | size | autoplay |
+|---|---|---|---|---|
+| Featured work | | auto | large | yes |
+| Social & TikTok | | vertical | | |
+| AI work | | auto | | |
+| Commercial & branded | | wide | | |
+| Trailers & edits | no | | | |
 
 - **section**: one per row, top to bottom in the order they appear on the site and in the menu.
   Drag rows to reorder. The names match the `category` column in the work tab.
 - **show**: `no` hides the section (its videos still show in any other section they're in).
-- **layout**: `vertical` for tall 9:16 cards (TikToks, Reels, Shorts, vertical Vimeo), `wide` for 16:9,
-  or empty to decide from the videos: a section where every video is vertical gets tall cards.
-  A video whose shape doesn't match its card shows whole on a blurred copy of itself.
+- **layout**: how the cards are shaped.
+  - `auto` (or empty): all-vertical sections get tall cards, all-wide sections get the normal wide grid,
+    and a section with both gets `mixed`.
+  - `mixed`: rows filled edge to edge; every card in a row is the same height and keeps its video's
+    own shape. To start a new row at a particular video, type `yes` in its `new row` column in the work tab.
+  - `vertical`: tall 9:16 cards. `wide`: 16:9 cards. A video whose shape doesn't match shows whole on a blurred copy of itself.
+- **size**: `small`, `large` or `x-large` makes the cards in a mixed or vertical section smaller or bigger. Empty is normal.
 - **autoplay**: `yes` makes every card in the section play its own clips (the ones in the work tab's
   `clips` column), muted, shuffled, on a loop, while the card is on screen. A video with no clips
   keeps its still picture. Vimeo only.

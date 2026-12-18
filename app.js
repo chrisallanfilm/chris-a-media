@@ -15,6 +15,7 @@ const ALIAS = {ai:'AI work','ai work':'AI work',commercial:'Commercial & branded
 let ORDER = S.categories || [];
 let HIDE = []; // sections set to "no" in the sections tab's show column
 let AUTO = [];  // sections whose cards play their own clips (sections tab: autoplay)
+let SIZE = {};  // section -> row-size multiplier for mixed and vertical layouts (sections tab: size)
 let LAYOUT = {}; // section -> "v" (tall cards), "w" (wide cards) or "" (decide from the videos), from the sections tab's layout column
 const canon = c => {
   const k = c.trim().toLowerCase();
@@ -42,8 +43,8 @@ function toItems(rows) {
     const g = n => (r[col(n)] || '').trim();
     const link = g('link');
     if (!link || link.startsWith('#')) return null;
-    return { link, cats: (g('category') || 'Other').split(/[;|\/]/).map(canon).filter(Boolean),
-      title: g('title'), role: g('role'), note: g('note'), clips: g('clips'), max: parseInt(g('max clips'), 10) || 0, weight: weightOf(g('weight')), src: source(link) };
+    return { link, cats: (g('category') || 'Other').split(/[,;|\/]/).map(canon).filter(Boolean),
+      title: g('title'), role: g('role'), note: g('note'), clips: g('clips'), max: parseInt(g('max clips'), 10) || 0, weight: weightOf(g('weight')), brk: /^(y|yes|x|true|1|on)$/i.test(g('new row')), src: source(link) };
   }).filter(Boolean);
 }
 
@@ -68,7 +69,7 @@ async function lookup(it) {
     if (it.src.kind === 'vimeo') {
       const j = await (await fetch('https://vimeo.com/api/oembed.json?width=1280&url=' + encodeURIComponent(it.link))).json();
       const h = (j.html || '').match(/[?&]h=([0-9a-f]+)/);
-      d = {autoTitle: j.title, thumb: j.thumbnail_url, dur: j.duration, h: h ? h[1] : '', vert: j.height > j.width};
+      d = {autoTitle: j.title, thumb: j.thumbnail_url, dur: j.duration, h: h ? h[1] : '', vert: j.height > j.width, ar: j.width && j.height ? j.width / j.height : 0};
     } else if (it.src.kind === 'tiktok') {
       const j = await (await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(it.link))).json();
       d = {autoTitle: j.title, thumb: j.thumbnail_url};
@@ -89,9 +90,14 @@ const img = (it, wide) => !it.thumb ? `<span class="t">${esc(name(it))}</span>`
   : odd(it, wide) ? `<img class="bg" src="${esc(it.thumb)}" alt="" loading="lazy"><img class="fg" src="${esc(it.thumb)}" alt="" loading="lazy">`
   : `<img src="${esc(it.thumb)}" alt="" loading="lazy">`;
 
+// A video's own shape (width / height): from Vimeo when known, otherwise 9:16 for vertical, 16:9 for wide.
+const arOf = it => Math.min(2.4, Math.max(0.5, it.ar || (it.vert || it.src.v ? 9 / 16 : 16 / 9)));
+
+// wide: true for 16:9 cards, false for 9:16 cards, 'm' for mixed (each card takes its video's own shape).
 function card(it, i, big, wide = true, ap = false) {
-  return `<button class="card${big ? ' big' : ''}${ap ? ' ap' : ''}" data-i="${i}">
-    <div class="thumb${odd(it, wide) && it.thumb ? ' vt' : ''}">${img(it, wide)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
+  const m = wide === 'm';
+  return `<button class="card${big ? ' big' : ''}${ap ? ' ap' : ''}" data-i="${i}"${m ? ` style="--ar:${arOf(it).toFixed(4)}"` : ''}>
+    <div class="thumb${!m && odd(it, wide) && it.thumb ? ' vt' : ''}">${m ? (it.thumb ? `<img src="${esc(it.thumb)}" alt="" loading="lazy">` : `<span class="t">${esc(name(it))}</span>`) : img(it, wide)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
     <div class="txt"><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}</div>
   </button>`;
 }
@@ -106,10 +112,16 @@ function render() {
   $('sections').innerHTML = used.map(c => {
     const list = ITEMS.map((it, i) => [it, i]).filter(([it]) => it.cats.includes(c));
     const isV = it => it.src.v || it.vert;
-    const vert = LAYOUT[c] === 'v' || (LAYOUT[c] !== 'w' && list.length > 0 && list.every(([it]) => isV(it)));
+    // Layout: vertical / wide as set; mixed = rows where each card keeps its video's shape;
+    // auto (or empty) = vertical if every video is vertical, wide if none are, mixed if both.
+    const lay = LAYOUT[c] || (list.every(([it]) => isV(it)) ? 'v' : list.some(([it]) => isV(it)) ? 'm' : 'w');
+    const vert = lay === 'v', ap = AUTO.includes(c);
+    const cards = lay === 'm'
+      ? list.map(([it, i], k) => (k && it.brk ? '<i class="rb"></i>' : '') + card(it, i, false, 'm', ap)).join('')
+      : list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !isV(x)), !vert, ap)).join('');
     return `<section class="band sec" id="${slug(c)}"><div class="wrap">
       <div class="head"><h2>${esc(c)}</h2><span>${list.length ? list.length + (list.length === 1 ? ' piece' : ' pieces') : ''}</span></div>
-      ${list.length ? `<div class="grid${vert ? ' v' : ''}">${list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !isV(x)), !vert, AUTO.includes(c))).join('')}</div>`
+      ${list.length ? `<div class="grid${vert ? ' v' : lay === 'm' ? ' m' : ''}"${SIZE[c] ? ` style="--s:${SIZE[c]}"` : ''}>${cards}</div>`
         : `<div class="empty">${esc(PV ? PV.__emptyText : 'Nothing here yet.')}</div>`}
     </div></section>`;
   }).join('');
@@ -584,22 +596,25 @@ async function sheetText(u, tab) {
 
 // The sections tab: one section per row, top to bottom, under the heading "section".
 //   autoplay "yes": each card plays its own clips (from the clips column), muted, while it's on screen
-//   show    "no" hides the section          layout  "vertical" (tall 9:16 cards), "wide" (16:9), or empty to decide
-//   from the videos (a section where every video is vertical gets tall cards).
+//   show    "no" hides the section
+//   layout  "vertical" (tall 9:16 cards), "wide" (16:9), "mixed" (each card keeps its video's shape),
+//           or empty / "auto" to decide from the videos
+//   size    "small", "large" or "x-large": how big the cards are in mixed and vertical layouts
 async function sections(get) {
   if ((!S.sections && !live('sections')) || PV) return;
   try {
     const rows = parseCSV(await get(S.sections, 'sections'));
     const h = (rows[0] || []).map(x => x.trim().toLowerCase());
     if (!h.includes('section')) return;
-    const c = h.indexOf('section'), sh = h.indexOf('show'), ly = h.indexOf('layout'), ap = h.indexOf('autoplay');
-    const list = rows.slice(1).map(r => ({n: (r[c] || '').trim(), show: sh < 0 ? '' : (r[sh] || '').trim().toLowerCase(), lay: ly < 0 ? '' : (r[ly] || '').trim().toLowerCase(), ap: ap < 0 ? '' : (r[ap] || '').trim().toLowerCase()})).filter(x => x.n);
+    const c = h.indexOf('section'), sh = h.indexOf('show'), ly = h.indexOf('layout'), ap = h.indexOf('autoplay'), sz = h.indexOf('size');
+    const list = rows.slice(1).map(r => ({n: (r[c] || '').trim(), show: sh < 0 ? '' : (r[sh] || '').trim().toLowerCase(), lay: ly < 0 ? '' : (r[ly] || '').trim().toLowerCase(), ap: ap < 0 ? '' : (r[ap] || '').trim().toLowerCase(), sz: sz < 0 ? '' : (r[sz] || '').trim().toLowerCase()})).filter(x => x.n);
     if (!list.length) return;
     const real = n => (S.categories || []).find(o => o.toLowerCase() === n.toLowerCase()) || ALIAS[n.toLowerCase()] || n;
     ORDER = list.map(x => real(x.n));
     HIDE = list.filter(x => /^(no|n|hide|hidden|false|0)$/.test(x.show)).map(x => real(x.n));
     AUTO = list.filter(x => /^(y|yes|x|true|1|on)$/.test(x.ap)).map(x => real(x.n));
-    LAYOUT = Object.fromEntries(list.map(x => [real(x.n), /^(v|vert|vertical|tall|portrait|9:16)/.test(x.lay) ? 'v' : /^(w|wide|horizontal|landscape|16:9)/.test(x.lay) ? 'w' : '']));
+    LAYOUT = Object.fromEntries(list.map(x => [real(x.n), /^(v|vert|vertical|tall|portrait|9:16)/.test(x.lay) ? 'v' : /^(w|wide|horizontal|landscape|16:9)/.test(x.lay) ? 'w' : /^(m|mix|mixed|masonry|free|each)/.test(x.lay) ? 'm' : '']));
+    SIZE = Object.fromEntries(list.map(x => [real(x.n), /^(s|small)/.test(x.sz) ? 0.75 : /^(l|large|big)/.test(x.sz) ? 1.35 : /^(xl|x-large|huge)/.test(x.sz) ? 1.8 : 0]));
   } catch {}
 }
 

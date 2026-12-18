@@ -66,7 +66,14 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 22px;align-items:start}
 @media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
-.grid.v{grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr))}
+.grid.v{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(200px*var(--s,1))),1fr))}
+/* mixed: rows filled edge to edge, every card in a row the same height, each keeping its video's shape */
+.grid.m{display:flex;flex-wrap:wrap;align-items:flex-start;--h:260px}
+.grid.m .card{flex:var(--ar) 1 calc(var(--ar)*var(--h)*var(--s,1));width:auto;min-width:0;max-width:calc(var(--ar)*var(--h)*var(--s,1)*1.35)}
+.grid.m .thumb{aspect-ratio:var(--ar)}
+.grid.m .rb{flex-basis:100%;height:0}
+.grid.m::after{content:"";flex:1e4 1 0}
+.grid.m .card h3{font-size:clamp(20px,1.8vw,26px)}
 .card{display:block;width:100%;align-self:start;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}
 .thumb{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:linear-gradient(135deg,#2a2521,#141210)}
 .thumb::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 0 var(--red);transition:box-shadow .25s}
@@ -141,3 +148,5 @@ dialog.v .player{aspect-ratio:9/16}
 }
 @media(max-width:520px){nav{display:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,body::after{transition:none!important;animation:none!important}}
+@media(max-width:1000px){.grid.m{--h:230px}}
+@media(max-width:600px){.grid.m{--h:210px;gap:28px 14px}}

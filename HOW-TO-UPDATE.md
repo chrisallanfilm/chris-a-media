@@ -75,13 +75,28 @@ file name matches the client's name exactly as the rule above says.
 
 ---
 
-## Change the order of the sections
+## Sections: order, show/hide, layout
 
-Open the **sections** tab of your Google Sheet. It lists one section per row under the heading
-`section`, top to bottom in the order they appear on the site and in the menu. Drag rows
-(or retype them) to reorder. In the `show` column, type `no` to hide a section; leave it blank
-to show it. A section that's in your work tab but missing here still shows, at the end.
-Changes show up the next time the page is loaded.
+Add a tab named **sections** to your Google Sheet (no publishing needed). Row 1 is the headings:
+
+| section | show | layout |
+|---|---|---|
+| Social & TikTok | | vertical |
+| AI work | | |
+| Commercial & branded | | wide |
+| Trailers & edits | no | |
+
+- **section**: one per row, top to bottom in the order they appear on the site and in the menu.
+  Drag rows to reorder. The names match the `category` column in the work tab.
+- **show**: `no` hides the section (its videos still show in any other section they're in).
+- **layout**: `vertical` for tall 9:16 cards (TikToks, Reels, Shorts, vertical Vimeo), `wide` for 16:9,
+  or empty to decide from the videos: a section where every video is vertical gets tall cards.
+  A video whose shape doesn't match its card shows whole on a blurred copy of itself.
+- **Which videos go in a section** is set in the work tab's `category` column. A video can be in
+  two sections: `AI work; Narrative films`. Inside a section, videos follow the order of the work tab rows.
+- **New section**: type a new name in a video's `category`, then add it to this tab where you want it.
+  A section with no videos doesn't show. A section that's in the work tab but missing here shows at the end.
+- Changes show up the next time the page is loaded.
 
 ## Change your email or links
 
@@ -89,7 +104,7 @@ These live in `config.js`. Edit it the same way as above (pencil icon). Each set
 note above it explaining what it does.
 - `email`: put your address between the quotes to show it in the Contact section.
 - `links`: one line per link, like `['Instagram', 'https://instagram.com/yourhandle'],`
-- `categories`: the section order used only if the sections tab isn't hooked up.
+- `categories`: the section order used only if there's no sections tab.
 
 **Important:** after you change `config.js`, `style.css` or `app.js`, open `index.html`,
 find the three places that say `?v=` followed by a number, and raise each number by one

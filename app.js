@@ -14,6 +14,7 @@ const ALIAS = {ai:'AI work','ai work':'AI work',commercial:'Commercial & branded
   social:'Social & TikTok',tiktok:'Social & TikTok',tiktoks:'Social & TikTok'};
 let ORDER = S.categories || [];
 let HIDE = []; // sections set to "no" in the sections tab's show column
+let LAYOUT = {}; // section -> "v" (tall cards), "w" (wide cards) or "" (decide from the videos), from the sections tab's layout column
 const canon = c => {
   const k = c.trim().toLowerCase();
   return ORDER.find(o => o.toLowerCase() === k) || ALIAS[k] || c.trim();
@@ -80,14 +81,16 @@ async function lookup(it) {
 
 const name = it => it.title || it.autoTitle || 'Untitled';
 const time = s => s ? Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0') : '';
-// A vertical video in a wide card shows whole, on a blurred copy of itself, so nothing is cropped or black.
+// A video whose shape doesn't match its card (vertical in a wide card, or wide in a tall card) shows
+// whole, on a blurred copy of itself, so nothing is cropped or black.
+const odd = (it, wide) => wide ? !!(it.vert || it.src.v) : !(it.vert || it.src.v);
 const img = (it, wide) => !it.thumb ? `<span class="t">${esc(name(it))}</span>`
-  : (it.vert && wide) ? `<img class="bg" src="${esc(it.thumb)}" alt="" loading="lazy"><img class="fg" src="${esc(it.thumb)}" alt="" loading="lazy">`
+  : odd(it, wide) ? `<img class="bg" src="${esc(it.thumb)}" alt="" loading="lazy"><img class="fg" src="${esc(it.thumb)}" alt="" loading="lazy">`
   : `<img src="${esc(it.thumb)}" alt="" loading="lazy">`;
 
 function card(it, i, big, wide = true) {
   return `<button class="card${big ? ' big' : ''}" data-i="${i}">
-    <div class="thumb${it.vert && wide ? ' vt' : ''}">${img(it, wide)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
+    <div class="thumb${odd(it, wide) && it.thumb ? ' vt' : ''}">${img(it, wide)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
     <div class="txt"><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}</div>
   </button>`;
 }
@@ -100,10 +103,11 @@ function render() {
   $('nav').innerHTML = used.map(c => `<a href="#${slug(c)}">${esc(c)}</a>`).join('') + '<a href="#about">About</a><a href="#contact">Contact</a>';
   $('sections').innerHTML = used.map(c => {
     const list = ITEMS.map((it, i) => [it, i]).filter(([it]) => it.cats.includes(c));
-    const vert = list.length && list.every(([it]) => it.src.v);
+    const isV = it => it.src.v || it.vert;
+    const vert = LAYOUT[c] === 'v' || (LAYOUT[c] !== 'w' && list.length > 0 && list.every(([it]) => isV(it)));
     return `<section class="band sec" id="${slug(c)}"><div class="wrap">
       <div class="head"><h2>${esc(c)}</h2><span>${list.length ? list.length + (list.length === 1 ? ' piece' : ' pieces') : ''}</span></div>
-      ${list.length ? `<div class="grid${vert ? ' v' : ''}">${list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !x.vert && !x.src.v), !vert)).join('')}</div>`
+      ${list.length ? `<div class="grid${vert ? ' v' : ''}">${list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !isV(x)), !vert)).join('')}</div>`
         : `<div class="empty">${esc(PV ? PV.__emptyText : 'Nothing here yet.')}</div>`}
     </div></section>`;
   }).join('');
@@ -546,25 +550,32 @@ $('links').innerHTML = (S.email ? `<li><a href="mailto:${esc(S.email)}">${esc(S.
 // can't be read, the published link is used, then the .csv files in this folder.
 async function getText(u) { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw 0; const t = await r.text(); if (!t.trim() || /^\s*</.test(t)) throw 0; return t; }
 const LIVE = {[S.sheet]: 'work', [S.clients]: 'clients', [S.clipsTab]: 'clips', [S.sections]: 'sections'};
-async function sheetText(u) {
-  const tab = u && LIVE[u];
-  if (tab && S.sheetId && !PV) {
+const live = tab => !!(tab && S.sheetId && !PV);
+async function sheetText(u, tab) {
+  tab = tab || (u && LIVE[u]);
+  if (live(tab)) {
     try { return await getText(`https://docs.google.com/spreadsheets/d/${S.sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}&t=${Date.now()}`); } catch {}
   }
+  if (!u) throw 0;
   return getText(u);
 }
 
+// The sections tab: one section per row, top to bottom, under the heading "section".
+//   show    "no" hides the section          layout  "vertical" (tall 9:16 cards), "wide" (16:9), or empty to decide
+//   from the videos (a section where every video is vertical gets tall cards).
 async function sections(get) {
-  if (!S.sections || PV) return;
+  if ((!S.sections && !live('sections')) || PV) return;
   try {
-    const rows = parseCSV(await get(S.sections));
+    const rows = parseCSV(await get(S.sections, 'sections'));
     const h = (rows[0] || []).map(x => x.trim().toLowerCase());
-    const c = Math.max(0, h.indexOf('section')), sh = h.indexOf('show');
-    const list = rows.slice(1).map(r => ({n: (r[c] || '').trim(), show: sh < 0 ? '' : (r[sh] || '').trim().toLowerCase()})).filter(x => x.n);
+    if (!h.includes('section')) return;
+    const c = h.indexOf('section'), sh = h.indexOf('show'), ly = h.indexOf('layout');
+    const list = rows.slice(1).map(r => ({n: (r[c] || '').trim(), show: sh < 0 ? '' : (r[sh] || '').trim().toLowerCase(), lay: ly < 0 ? '' : (r[ly] || '').trim().toLowerCase()})).filter(x => x.n);
     if (!list.length) return;
     const real = n => (S.categories || []).find(o => o.toLowerCase() === n.toLowerCase()) || ALIAS[n.toLowerCase()] || n;
     ORDER = list.map(x => real(x.n));
     HIDE = list.filter(x => /^(no|n|hide|hidden|false|0)$/.test(x.show)).map(x => real(x.n));
+    LAYOUT = Object.fromEntries(list.map(x => [real(x.n), /^(v|vert|vertical|tall|portrait|9:16)/.test(x.lay) ? 'v' : /^(w|wide|horizontal|landscape|16:9)/.test(x.lay) ? 'w' : '']));
   } catch {}
 }
 
@@ -572,7 +583,7 @@ async function sections(get) {
   let text = '';
   const get = sheetText;
   const order = sections(get);
-  const tab = !S.clipsTab || PV ? Promise.resolve(null) : get(S.clipsTab).then(t => {
+  const tab = (!S.clipsTab && !live('clips')) || PV ? Promise.resolve(null) : get(S.clipsTab, 'clips').then(t => {
     const rows = parseCSV(t);
     return rows.length > 1 && rows[0].some(x => x.trim().toLowerCase() === 'video') ? rows : null;
   }).catch(() => null);

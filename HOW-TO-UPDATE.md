@@ -40,9 +40,8 @@ Add one row to the work list. Only the first two columns are required.
 | title | Optional. Leave empty to use the title from Vimeo. |
 | role | Optional. What you did, like `Editor` or `Writer, director`. |
 | note | Optional. One line about the piece. |
-| featured | Type `yes` on one row to make it the big film at the top. |
 | clips | Optional. Moments to play behind your name, as start-end times (`0:40-0:46, 2:00-2:06`) or single times (`0:40` plays that whole shot). Vimeo only. Each clip starts and ends on the nearest real cut (see below). |
-| weight | Optional. How often this video comes up behind your name compared with the others. Empty = normal (featured rows get a little extra), `2` = about twice as often, `0.5` = half, `0` = never. |
+| weight | Optional. How often this video comes up behind your name compared with the others. Empty = normal, `2` = about twice as often, `0.5` = half, `0` = never. |
 | max clips | Optional. A number limits how many of this video's clips are used. |
 
 - The order on the page is the order of the rows. Move a row up to move it up.
@@ -88,6 +87,7 @@ Add a tab named **sections** to your Google Sheet (no publishing needed). Row 1 
 
 - **section**: one per row, top to bottom in the order they appear on the site and in the menu.
   Drag rows to reorder. The names match the `category` column in the work tab.
+- The first video in the top section is the film behind the **Play** button under your name.
 - **show**: `no` hides the section (its videos still show in any other section they're in).
 - **layout**: `vertical` for tall 9:16 cards (TikToks, Reels, Shorts, vertical Vimeo), `wide` for 16:9,
   or empty to decide from the videos: a section where every video is vertical gets tall cards.

@@ -13,7 +13,7 @@ lands in the section you name. Clicking a piece plays it on the page.
 ## Adding work (once the Google Sheet is set up)
 Add a row. Only the first two columns are needed:
 
-| link | category | title | role | note | featured | clips |
+| link | category | title | role | note | clips |
 |---|---|---|---|---|---|---|
 | https://vimeo.com/123456789 | AI work | (optional, overrides Vimeo's title) | Editor | One line about it | yes | 0:40-0:46, 2:00-2:06 |
 
@@ -21,12 +21,12 @@ Add a row. Only the first two columns are needed:
 - **Category**: AI work, Commercial & branded, Trailers & edits, Narrative films, Social & TikTok.
   Short forms work too (ai, commercial, trailer, narrative, tiktok). Put a piece in two sections
   with a semicolon: `AI work; Narrative films`. Type a brand-new category and it gets its own section.
-- **featured**: `yes` on one row puts it in the big spot at the top. Featured rows also come up a little more often behind your name.
+- **Play button**: the film behind the Play button under your name is the first video in the top section on the page.
 - **weight** (optional column): how often a video comes up behind your name. Empty = normal, `2` = twice as often, `0.5` = half, `0` = never.
 - **clips**: moments to play behind your name, as start-end times or single times, separated by commas
   (`0:40-0:46, 2:00-2:06, 3:10`). Each clip snaps to the nearest real cut (cuts.json, found by the Find cuts job on GitHub). Videos take turns behind your name: each turn picks a
   video, then the next of its clips, so a video with lots of clips doesn't take over. The same video
-  never plays twice in a row. Leave the whole column empty and the featured film
+  never plays twice in a row. Leave the whole column empty and the Play-button film
   plays from the start instead. Vimeo links only.
 - To hide a row without deleting it, put `#` in front of the link.
 - Links that work: Vimeo (public or unlisted), TikTok video links, YouTube.
@@ -45,9 +45,9 @@ To use a different file or an image link, add a column headed `logo` to the clie
 
 ## Look and motion (config.js)
 - `clients`: the CSV link of the clients tab (empty reads clients.csv). `marquee` is only a backup if that list can't load.
-- `motion`: true plays your clips (or the featured film) silently behind your name and a silent preview when someone hovers on a card (Vimeo's background player; checked working on your account Dec 16). false uses slow-moving stills only.
+- `motion`: true plays your clips (or the Play-button film) silently behind your name and a silent preview when someone hovers on a card (Vimeo's background player; checked working on your account Dec 16). false uses slow-moving stills only.
 - `zoom`: crops black bars built into a video's frame when it plays behind your name, by Vimeo number. Rescue is set to 1.34; a video with no bars needs no entry.
-- The featured film is the row marked `yes` in the featured column.
+- The Play-button film is the first video in the top section on the page.
 
 ## Hosting: GitHub Pages (free)
 Recommended because it's free with no usage meter, takes HTTPS on a custom domain, and keeps

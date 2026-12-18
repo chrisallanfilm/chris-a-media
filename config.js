@@ -31,7 +31,7 @@ window.SITE = {
   // Only used if the clients list can't be loaded.
   marquee: ['Mastercard', 'JetBlue', 'General Mills', 'Intel', 'Bribe.GG'],
 
-  // Moving video: the featured film plays silently behind your name, and cards play a
+  // Moving video: your clips (or the Play-button film) play silently behind your name, and cards play a
   // silent preview when someone hovers over them. Uses Vimeo's background player.
   // Set to false to use slow-moving stills instead.
   motion: true,

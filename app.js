@@ -42,12 +42,12 @@ function toItems(rows) {
     const link = g('link');
     if (!link || link.startsWith('#')) return null;
     return { link, cats: (g('category') || 'Other').split(/[;|\/]/).map(canon).filter(Boolean),
-      title: g('title'), role: g('role'), note: g('note'), featured: /^(y|yes|x|true|1)$/i.test(g('featured')), clips: g('clips'), max: parseInt(g('max clips'), 10) || 0, weight: weightOf(g('weight')), src: source(link) };
+      title: g('title'), role: g('role'), note: g('note'), clips: g('clips'), max: parseInt(g('max clips'), 10) || 0, weight: weightOf(g('weight')), src: source(link) };
   }).filter(Boolean);
 }
 
 // The weight column: how often a video comes up behind your name compared with the others.
-// Empty means the default (1, or 1.5 for featured). 2 = about twice as often, 0.5 = half, 0 = never.
+// Empty means 1. 2 = about twice as often, 0.5 = half, 0 = never.
 function weightOf(x) { const n = parseFloat(String(x).replace(',', '.')); return isFinite(n) && n >= 0 ? n : null; }
 
 function source(link) {
@@ -96,6 +96,7 @@ function card(it, i, big, wide = true) {
 }
 
 let ITEMS = [];
+let TOP = null;   // the film behind the Play button: the first video in the top section on the page
 function render() {
   const cats = [...ORDER];
   ITEMS.forEach(it => it.cats.forEach(c => cats.includes(c) || cats.push(c)));
@@ -111,7 +112,7 @@ function render() {
         : `<div class="empty">${esc(PV ? PV.__emptyText : 'Nothing here yet.')}</div>`}
     </div></section>`;
   }).join('');
-  const f = ITEMS.find(it => it.featured) || ITEMS[0];
+  const f = TOP = (used.length && ITEMS.find(it => it.cats.includes(used[0]))) || ITEMS[0];
   if (f) {
     $('feat').dataset.i = ITEMS.indexOf(f);
     $('featName').textContent = name(f);
@@ -120,13 +121,13 @@ function render() {
 
 // The top of the page: your clips playing silently behind your name, in a random order, cut one after another.
 // Until the first clip is playing the background stays dark. Where video can't play
-// (preview page, reduced motion, or Vimeo fails), one still frame of the featured film shows instead.
+// (preview page, reduced motion, or Vimeo fails), one still frame of the Play-button film shows instead.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const MOTION = S.motion !== false && !PV;
 let heroKey = '', heroRun = 0;
 function hero() {
-  const f = ITEMS.find(it => it.featured) || ITEMS[0];
+  const f = TOP || ITEMS[0];
   if (!f) return;
   const clips = allClips();
   const key = f.link + '|' + clips.map(c => c.it.link + c.a + '-' + c.b + (c.first ? 'f' : '') + (c.it.max || '') + '/' + c.it.weight).join();
@@ -251,10 +252,9 @@ function allClips() {
 // with lots of clips (Rescue) doesn't crowd out one with a single clip: each turn picks a video first
 // (by its weight), then the next of that video's clips. The same video never plays twice in a row, and
 // a video's clips all play once, in a random order, before any of them repeats.
-//   weight     work tab column. Empty = 1 (1.5 for featured), 2 = twice as often, 0 = left out.
+//   weight     work tab column. Empty = 1, 2 = twice as often, 0 = left out.
 //   max clips  work tab column. Limits how many of a video's clips are used (which ones is random).
 //   first      clips tab. A clip marked "first" opens the page (one at random if several are).
-const FEATURED_WEIGHT = 1.5;
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 function arrange(clips) {
   shuffle(clips);
@@ -263,7 +263,7 @@ function arrange(clips) {
   const vids = new Map();
   for (const c of clips) {
     const id = c.it.src.id;
-    if (!vids.has(id)) vids.set(id, {w: c.it.weight ?? (c.it.featured ? FEATURED_WEIGHT : 1), all: [], bag: []});
+    if (!vids.has(id)) vids.set(id, {w: c.it.weight ?? 1, all: [], bag: []});
     const v = vids.get(id);
     if (c === open || v.all.length < (c.it.max || Infinity)) v.all.push(c);
   }

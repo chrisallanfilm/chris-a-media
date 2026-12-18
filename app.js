@@ -569,6 +569,7 @@ function open(i) {
   if (!it) return;
   if (it.src.kind === 'link' && !PV) { window.open(it.link, '_blank', 'noopener'); return; }
   d.className = it.src.v || it.vert ? 'v' : '';
+  d.style.setProperty('--ar', arOf(it).toFixed(4));   // the player takes the video's own shape, so there are no empty sides
   const site = {vimeo:'Vimeo', tiktok:'TikTok', youtube:'YouTube'}[it.src.kind] || 'site';
   d.innerHTML = `<div class="player">${player(it)}</div>
     <div class="meta"><div><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}</div>

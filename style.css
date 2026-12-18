@@ -120,13 +120,15 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 #cur.on{opacity:1;scale:1}
 @media(hover:hover) and (pointer:fine){.card{cursor:none}}
 
-dialog{border:0;padding:0;background:var(--bg2);color:var(--ink);border-radius:10px;width:min(1180px,94vw);max-height:92vh;overflow:auto}
+dialog{--ar:1.7778;border:0;padding:0;background:var(--bg2);color:var(--ink);border-radius:10px;width:min(1180px,94vw,calc((92vh - 190px) * var(--ar)));max-height:92vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.9)}
 dialog[open]{animation:pop .35s cubic-bezier(.2,.8,.2,1)}
 @keyframes pop{from{opacity:0;transform:scale(.94)}}
-dialog.v{width:min(420px,94vw)}
-.player{aspect-ratio:16/9;background:#000}
-dialog.v .player{aspect-ratio:9/16}
+dialog.v{width:min(520px,94vw,calc((92vh - 230px) * var(--ar)))}
+.player{aspect-ratio:var(--ar);background:#000}
+/* Vimeo's player page is light and this site is dark; without this the browser paints any empty space in
+   the embedded player solid white. */
+iframe{color-scheme:normal}
 .player iframe,.player img{width:100%;height:100%;border:0;display:block;object-fit:cover}
 .meta{padding:18px 20px 22px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:start}
 .meta h3{font-size:34px;text-transform:uppercase}

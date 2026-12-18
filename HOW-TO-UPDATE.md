@@ -40,7 +40,7 @@ Add one row to the work list. Only the first two columns are required.
 | title | Optional. Leave empty to use the title from Vimeo. |
 | role | Optional. What you did, like `Editor` or `Writer, director`. |
 | note | Optional. One line about the piece. |
-| clips | Optional. Moments to play behind your name, as start-end times (`0:40-0:46, 2:00-2:06`) or single times (`0:40` plays that whole shot). Vimeo only. Each clip starts and ends on the nearest real cut (see below). |
+| clips | Optional. Moments to play behind your name, as start-end times (`0:40-0:46, 2:00-2:06`) or single times (`0:40` plays that whole shot). Vimeo only. Each clip starts and ends on a real cut if one is within 1 second of your time (see below). |
 | weight | Optional. How often this video comes up behind your name compared with the others. Empty = normal, `2` = about twice as often, `0.5` = half, `0` = never. |
 | max clips | Optional. A number limits how many of this video's clips are used. |
 | autoplay | Optional. Empty follows the section's autoplay setting. `yes` makes this video's card play its clips in any section, `no` keeps it a still picture even in an autoplay section. |
@@ -153,7 +153,7 @@ name it `VIMEO_TOKEN` and paste the key. Until then the clips play your times ex
 
 Every 3 hours GitHub looks at your sheet for Vimeo videos with clips it hasn't seen,
 finds the cuts in them, and saves them in `cuts.json`. Each clip then starts and ends on
-the nearest cut (within about 2 and a half seconds of your time), and a single time plays
+the nearest cut (only if one is within 1 second of your time; otherwise your time is used as typed), and a single time plays
 that whole shot (about 5 seconds of it if the shot is long).
 
 - **Don't want to wait:** on GitHub open your repo, then **Actions**, then **Find cuts**, then **Run workflow**.

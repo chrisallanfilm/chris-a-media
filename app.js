@@ -127,6 +127,7 @@ function render() {
     </div></section>`;
   }).join('');
   TOP = (used.length && ITEMS.find(it => it.cats.includes(used[0]))) || ITEMS[0];
+  fitRows();
   cardReels();
 }
 
@@ -431,6 +432,21 @@ function reel(clips, box, fallback, info, opt = {}) {
 }
 
 // Silent preview when the pointer rests on a card (live site, mouse only).
+// Mixed layout: a wide video that ends up alone on its row (after a "new row", or because nothing else
+// fit beside it) spans the full width. Rows are only known once the page is laid out, so this measures
+// them, and again whenever the window changes size.
+function fitRows() {
+  document.querySelectorAll('.grid.m').forEach(g => {
+    const cards = [...g.querySelectorAll(':scope > .card')];
+    cards.forEach(c => c.classList.remove('solo'));
+    const rows = new Map();
+    cards.forEach(c => { const t = c.offsetTop; rows.set(t, [...(rows.get(t) || []), c]); });
+    rows.forEach(r => { if (r.length === 1 && parseFloat(r[0].style.getPropertyValue('--ar')) >= 1) r[0].classList.add('solo'); });
+  });
+}
+let fitT;
+addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitRows, 150); });
+
 // Cards in an autoplay section play their own video's clips, muted, in a shuffled loop, while they're
 // on screen. A video with no clips keeps its still thumbnail.
 let cardObs = null;

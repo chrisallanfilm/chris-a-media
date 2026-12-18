@@ -79,6 +79,7 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .grid.m .card{flex:var(--ar) 1 calc(var(--ar)*var(--h)*var(--s,1));width:auto;min-width:0;max-width:calc(var(--ar)*var(--h)*var(--s,1)*1.35)}
 .grid.m .thumb{aspect-ratio:var(--ar)}
 .grid.m .rb{flex-basis:100%;height:0}
+.grid.m .card.solo{flex:1 1 100%;max-width:none}
 .grid.m::after{content:"";flex:1e4 1 0}
 .grid.m .card h3{font-size:clamp(20px,1.8vw,26px)}
 .card{display:block;width:100%;align-self:start;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}

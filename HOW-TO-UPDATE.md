@@ -96,6 +96,7 @@ Add a tab named **sections** to your Google Sheet (no publishing needed). Row 1 
     and a section with both gets `mixed`.
   - `mixed`: rows filled edge to edge; every card in a row is the same height and keeps its video's
     own shape. To start a new row at a particular video, type `yes` in its `new row` column in the work tab.
+    A wide video that ends up alone on its row spans the full width of the page.
   - `vertical`: tall 9:16 cards. `wide`: 16:9 cards. A video whose shape doesn't match shows whole on a blurred copy of itself.
 - **size**: `small`, `large` or `x-large` makes the cards in a mixed or vertical section smaller or bigger. Empty is normal.
 - **autoplay**: `yes` makes every card in the section play its own clips (the ones in the work tab's

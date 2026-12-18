@@ -179,13 +179,15 @@ let CLIPINFO = '';    // one line about what was read, shown with ?clips
 const secs = t => t.split(':').reduce((a, b) => a * 60 + (parseFloat(b) || 0), 0);
 const TIME = /^\d[\d:.]*$/;
 
-// Moves a start-end range, or a single time, onto the real cuts of a video.
+// Moves a start-end range, or a single time, onto the real cuts of a video. Only a cut within SNAP
+// seconds of the typed time counts, so a typed time far from any cut is played as typed.
+const SNAP = 1;
 const marksOf = it => { const k = CUTS[it.src.id]; return k ? [0, ...k.cuts, k.length] : null; };
 function snapRange(it, a, b) {
   const marks = marksOf(it);
   if (!marks) return {it, a, b};
   const len = marks[marks.length - 1];
-  const near = (t, lo, hi) => { let best = null; for (const m of marks) if (m > lo && m < hi && Math.abs(m - t) <= 2.5 && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; return best ?? t; };
+  const near = (t, lo, hi) => { let best = null; for (const m of marks) if (m > lo && m < hi && Math.abs(m - t) <= SNAP && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; return best ?? t; };
   a = near(a, -1, b - 1); b = near(b, a + 1, len + 1);
   return {it, a, b, cut: true};
 }

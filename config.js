@@ -5,6 +5,12 @@ window.SITE = {
   // If the sheet can't be reached, the site falls back to work.csv too.
   sheet: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTfVg1i1UvRMwy18rodeYz4B-upl4YruNcPz4EztXtny_DaQiOWLp1HOSo4tWASUTMLJ66Zd7Hn_b8F/pub?gid=1422623106&single=true&output=csv',
 
+  // Your Google Sheet's ID: the long code in its address, between /d/ and /edit. With it, the site
+  // reads the sheet directly, so a refresh shows your edits within seconds instead of waiting up to
+  // ~5 minutes for "Publish to web" to catch up. The sheet must be shared as "Anyone with the link: Viewer".
+  // Leave it empty ('') to use only the published links below.
+  sheetId: '1Wv4PxKdtve4Tu37hLkK_VT7QfQm-NhVLNWu6HAxc8-Y',
+
   // Contact. Leave email empty to hide it.
   email: 'chris.allan.film@gmail.com',
   links: [

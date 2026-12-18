@@ -37,7 +37,7 @@ Add a row. Only the first two columns are needed:
 2. File > Share > Publish to web. Choose "Entire document" and publish.
 3. In the same window, pick the `work` tab and "Comma-separated values (.csv)", copy the link, and paste it into `config.js` after `sheet:`.
    Then pick the `clients` tab and CSV, copy that link, and paste it after `clients:`.
-Edits then show on the live site within a few minutes, with no re-upload. Add or delete a row
+Edits then show on the live site the next time the page loads (`sheetId` in config.js reads the sheet directly; the sheet must be shared as "Anyone with the link: Viewer"), with no re-upload. Add or delete a row
 in the clients tab and the strip follows. A client shows as its logo when there's a matching
 file in the logos folder ("General Mills" -> logos/general-mills.svg or .png), and as its name otherwise.
 Logos are redrawn in the strip's grays (light and dark parts kept), so any full-color file works.

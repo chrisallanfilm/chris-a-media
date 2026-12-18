@@ -15,7 +15,7 @@ Your work and your clients each live in a simple list. You can keep them in eith
 **A. The Google Sheet** "chris-a.media site list (work + clients)" in your Google Drive.
 This only works once the sheet is published to the web and its links are pasted into
 `config.js` (see "Hooking up the Google Sheet" below). After that, you edit the sheet and the
-site follows within a few minutes. Nothing to do on GitHub.
+site follows as soon as you reload the page (within a few seconds of your edit). Nothing to do on GitHub.
 
 **B. The files right here on GitHub:** `work.csv` (your videos) and `clients.csv` (the strip of clients).
 The site uses these whenever `config.js` has no sheet link. To edit one:
@@ -81,7 +81,7 @@ Open the **sections** tab of your Google Sheet. It lists one section per row und
 `section`, top to bottom in the order they appear on the site and in the menu. Drag rows
 (or retype them) to reorder. In the `show` column, type `no` to hide a section; leave it blank
 to show it. A section that's in your work tab but missing here still shows, at the end.
-Changes show up on the site within about 15 minutes (Google's published copy refreshes on its own).
+Changes show up the next time the page is loaded.
 
 ## Change your email or links
 
@@ -114,7 +114,7 @@ old saved copy. Edits to the lists and uploads to `logos` don't need this.
 
 - **The site looks broken after an edit:** open the file you changed, click **History**, look at
   your last change, and undo it the same way you made it.
-- **A change doesn't show:** wait two minutes, then reload the page. If it still doesn't show,
+- **A change doesn't show:** reload the page. The site reads the sheet directly (`sheetId` in `config.js`), which needs the sheet shared as "Anyone with the link: Viewer". If that sharing is turned off, the site falls back to the published copy, which can take about 5 minutes to catch up. If it still doesn't show after that,
   check that you raised the `?v=` numbers (only needed for `config.js`, `style.css`, `app.js`).
 - **Your domain (chris-a.media):** the steps for pointing it at this site from GoDaddy are in
   `README.md`, under "Pointing chris-a.media at it".

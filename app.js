@@ -498,7 +498,7 @@ function strip(list) {
 }
 async function clients() {
   let text = '';
-  const get = async u => { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw 0; const t = await r.text(); if (!t.trim() || /^\s*</.test(t)) throw 0; return t; };
+  const get = sheetText;
   try { text = PV ? PV.__clients : await get(S.clients || 'clients.csv'); } catch { try { text = await get('clients.csv'); } catch {} }
   const rows = parseCSV(text || '');
   const h = (rows[0] || []).map(x => x.trim().toLowerCase());
@@ -540,6 +540,20 @@ $('links').innerHTML = (S.email ? `<li><a href="mailto:${esc(S.email)}">${esc(S.
 
 // Section order from the sheet's sections tab: one section name per row, top to bottom.
 // An optional "show" column set to "no" hides that section. Sections not listed go at the end.
+// Reading the sheet. Google's "Publish to web" links can run up to about 5 minutes behind your
+// edits, so the site reads the sheet itself first (config.js: sheetId; needs the sheet shared as
+// "Anyone with the link: Viewer"). A refresh then shows your changes within seconds. If that
+// can't be read, the published link is used, then the .csv files in this folder.
+async function getText(u) { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw 0; const t = await r.text(); if (!t.trim() || /^\s*</.test(t)) throw 0; return t; }
+const LIVE = {[S.sheet]: 'work', [S.clients]: 'clients', [S.clipsTab]: 'clips', [S.sections]: 'sections'};
+async function sheetText(u) {
+  const tab = u && LIVE[u];
+  if (tab && S.sheetId && !PV) {
+    try { return await getText(`https://docs.google.com/spreadsheets/d/${S.sheetId}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(tab)}&t=${Date.now()}`); } catch {}
+  }
+  return getText(u);
+}
+
 async function sections(get) {
   if (!S.sections || PV) return;
   try {
@@ -556,7 +570,7 @@ async function sections(get) {
 
 (async () => {
   let text = '';
-  const get = async u => { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw 0; const t = await r.text(); if (!t.trim() || /^\s*</.test(t)) throw 0; return t; };
+  const get = sheetText;
   const order = sections(get);
   const tab = !S.clipsTab || PV ? Promise.resolve(null) : get(S.clipsTab).then(t => {
     const rows = parseCSV(t);

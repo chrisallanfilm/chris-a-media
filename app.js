@@ -631,7 +631,7 @@ function player(it) {
   return img(it);
 }
 
-function open(i) {
+function open(i, fromHistory = false) {
   const it = ITEMS[i], d = $('dlg');
   if (!it) return;
   if (it.src.kind === 'link' && !PV) { window.open(it.link, '_blank', 'noopener'); return; }
@@ -643,11 +643,34 @@ function open(i) {
     <div class="x"><a class="btn" href="${esc(it.link)}" target="_blank" rel="noopener">Watch on ${site}</a><button class="btn" id="close">Close</button></div></div>`;
   d.showModal();
   $('cur').classList.remove('on');
-  $('close').onclick = () => d.close();
+  $('close').onclick = () => shut();
+  d.dataset.live = '1';
+  // Opening a video is a step in the browser's history: Back closes it, and the address can be shared.
+  const hash = '#watch/' + slug(name(it));
+  if (!fromHistory) history[history.state?.watch ? 'replaceState' : 'pushState']({watch: true}, '', hash);
 }
 
-$('dlg').addEventListener('close', () => { $('dlg').innerHTML = ''; });
-$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) $('dlg').close(); });
+// Closing a video (Close, Esc, a click outside, or Back). Safe to run twice.
+function shut(fromHistory = false) {
+  const d = $('dlg');
+  if (d.open) d.close();
+  if (!d.dataset.live) return;
+  delete d.dataset.live;
+  d.innerHTML = '';
+  if (fromHistory) return;
+  if (history.state?.watch) history.back();   // take the video's step back off the history
+  else if (location.hash.startsWith('#watch/')) history.replaceState(null, '', location.pathname + location.search);   // arrived on a shared video link
+}
+$('dlg').addEventListener('close', () => shut());
+$('dlg').addEventListener('click', e => { if (e.target === $('dlg')) shut(); });
+// Back / Forward: close the video, or open the one in the address.
+const fromHash = () => {
+  const m = location.hash.match(/^#watch\/(.+)$/), d = $('dlg');
+  const i = m ? ITEMS.findIndex(it => slug(name(it)) === decodeURIComponent(m[1])) : -1;
+  if (i >= 0) { if (!d.open) open(i, true); }
+  else if (d.open) shut(true);
+};
+addEventListener('popstate', fromHash);
 document.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) open(+b.dataset.i); });
 $('yr').textContent = new Date().getFullYear();
 $('links').innerHTML = (S.email ? `<li><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></li>` : (PV ? `<li class="blank">Your email goes here</li>` : ''))
@@ -709,6 +732,7 @@ async function sections(get) {
   clients();
   ITEMS = toItems(parseCSV(text));
   render();
+  if (location.hash.startsWith('#watch/')) fromHash();   // a shared link to one video opens it
   // Start the clips behind your name right away; they only need the links, not each video's details.
   CUTS = await cuts;
   CLIPTAB = await tab;

@@ -282,24 +282,31 @@ function arrange(clips) {
   const pool = [...vids.entries()].filter(([, v]) => v.w > 0 && v.all.length);
   if (!pool.length) return open ? [open] : [];
   if (pool.length === 1 && pool[0][1].all.length === 1) return pool[0][1].all;
-  const draw = v => {   // next clip of a video: a shuffled bag, refilled when empty, never the same clip twice running
-    if (!v.bag.length) { v.bag = shuffle(v.all.slice()); if (v.all.length > 1 && v.bag[v.bag.length - 1] === v.prev) v.bag.unshift(v.bag.pop()); }
-    return (v.prev = v.bag.pop());
-  };
-  const out = [];
+  // A clip doesn't come back until at least GAP other clips have played (config.js: clipGap). The gap is
+  // kept to under half the clips there are, so the order still shuffles when there aren't many.
+  const uniq = pool.reduce((t, [, v]) => t + v.all.length, 0);
+  const GAP = Math.max(uniq > 1 ? 1 : 0, Math.min(S.clipGap ?? 8, Math.floor((uniq - 1) / 2)));
+  const out = [], seen = new Map();   // clip -> where it last played in out
+  const recent = c => seen.has(c) && out.length - seen.get(c) <= GAP;
+  // Next clip of a video: from a shuffled bag (every clip once before any repeats), skipping recent ones.
+  const peek = v => { if (!v.bag.length) v.bag = shuffle(v.all.slice()); for (let i = v.bag.length - 1; i >= 0; i--) if (!recent(v.bag[i])) return v.bag[i]; return null; };
+  const take = (v, c) => { const i = v.bag.indexOf(c); if (i >= 0) v.bag.splice(i, 1); seen.set(c, out.length); out.push(c); };
+  const oldest = v => v.all.reduce((x, c) => (seen.get(c) ?? -1) < (seen.get(x) ?? -1) ? c : x);
   let last = null;
   if (open && vids.get(open.it.src.id).w > 0) {
     const v = vids.get(open.it.src.id);
-    v.bag = shuffle(v.all.filter(c => c !== open)); v.prev = open;
-    out.push(open); last = open.it.src.id;
+    v.bag = shuffle(v.all.slice()); take(v, open); last = open.it.src.id;
   }
-  const total = clips.length;
-  const n = Math.max(80, total * 4);   // long enough that the loop rarely comes round; it repeats after this
+  const n = Math.max(120, uniq * 6);   // long enough that the loop rarely comes round; it repeats after this
   while (out.length < n) {
-    const opts = pool.length > 1 ? pool.filter(([id]) => id !== last) : pool;
+    const other = pool.length > 1 ? pool.filter(([id]) => id !== last) : pool;
+    let opts = other.filter(([, v]) => peek(v));
+    const relax = !opts.length;   // nothing is free of the gap (only happens with very few clips): play the longest-unplayed
+    if (relax) opts = other;
     let r = Math.random() * opts.reduce((t, [, v]) => t + v.w, 0), pick = opts[opts.length - 1];
     for (const o of opts) if ((r -= o[1].w) < 0) { pick = o; break; }
-    out.push(draw(pick[1])); last = pick[0];
+    const v = pick[1];
+    take(v, relax ? oldest(v) : peek(v)); last = pick[0];
   }
   out.unique = new Set(out).size;
   return out;

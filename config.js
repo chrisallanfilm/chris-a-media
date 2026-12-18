@@ -24,6 +24,9 @@ window.SITE = {
   // clients.csv from this folder instead.
   clients: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTfVg1i1UvRMwy18rodeYz4B-upl4YruNcPz4EztXtny_DaQiOWLp1HOSo4tWASUTMLJ66Zd7Hn_b8F/pub?gid=289245784&single=true&output=csv',
 
+  // Clips behind your name: a clip doesn't play again until at least this many other clips have played.
+  clipGap: 8,
+
   // Opening-reel control tab (optional). After you add a "clips" tab to your sheet and publish it
   // (File > Share > Publish to web > that tab > CSV), paste its link between the quotes.
   // Leave it empty ('') and the clips column in the work tab is used instead.

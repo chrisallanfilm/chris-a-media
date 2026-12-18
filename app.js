@@ -41,7 +41,7 @@ function toItems(rows) {
     const link = g('link');
     if (!link || link.startsWith('#')) return null;
     return { link, cats: (g('category') || 'Other').split(/[;|\/]/).map(canon).filter(Boolean),
-      title: g('title'), role: g('role'), note: g('note'), featured: /^(y|yes|x|true|1)$/i.test(g('featured')), clips: g('clips'), src: source(link) };
+      title: g('title'), role: g('role'), note: g('note'), featured: /^(y|yes|x|true|1)$/i.test(g('featured')), clips: g('clips'), max: parseInt(g('max clips'), 10) || 0, src: source(link) };
   }).filter(Boolean);
 }
 
@@ -120,8 +120,8 @@ let heroKey = '', heroRun = 0;
 function hero() {
   const f = ITEMS.find(it => it.featured) || ITEMS[0];
   if (!f) return;
-  const clips = ITEMS.filter(it => it.src.kind === 'vimeo').flatMap(clipsOf);
-  const key = f.link + '|' + clips.map(c => c.it.link + c.a + '-' + c.b).join();
+  const clips = allClips();
+  const key = f.link + '|' + clips.map(c => c.it.link + c.a + '-' + c.b + (c.first ? 'f' : '') + (c.it.max || '')).join();
   if (key === heroKey) return;
   heroKey = key; heroRun++;
   document.querySelectorAll('.clipdbg').forEach(d => d.remove());
@@ -130,9 +130,8 @@ function hero() {
   box.innerHTML = '';
   if (!MOTION || still) return showStill();
   const loopFeatured = () => { if (f.src.kind === 'vimeo') box.append(bgv(f, true)); else showStill(); };
-  // A fresh random order of all the clips on every visit.
-  for (let i = clips.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [clips[i], clips[j]] = [clips[j], clips[i]]; }
-  if (clips.length) reel(clips, box, loopFeatured);
+  const play = arrange(clips);
+  if (play.length) reel(play, box, loopFeatured, CLIPINFO);
   else loopFeatured();
 }
 
@@ -149,38 +148,120 @@ function bgv(it, loop, at) {
   return v;
 }
 
-// The "clips" column: time ranges to play behind your name, like 0:12-0:18, 1:05-1:10,
-// or single times like 0:40 (plays the whole shot that 0:40 falls in).
-// Where cuts.json knows a video's cuts, each clip starts and ends on the nearest real cut.
+// Where each video's clips come from, in this order of preference:
+//   1. The sheet's "clips" tab (config.js: clipsTab), one row per clip: video, start, end, snap, show, first.
+//   2. Otherwise the "clips" column of the work tab: time ranges like 0:12-0:18, 1:05-1:10,
+//      or single times like 0:40 (plays the whole shot that 0:40 falls in).
+// Where cuts.json knows a video's cuts, each clip starts and ends on the nearest real cut
+// (unless the clips tab says snap = exact).
 let CUTS = {};
+let CLIPTAB = null;   // rows of the clips tab, or null when it isn't set up (or can't be read)
+let CLIPINFO = '';    // one line about what was read, shown with ?clips
 const secs = t => t.split(':').reduce((a, b) => a * 60 + (parseFloat(b) || 0), 0);
-function clipsOf(it) {
-  const k = CUTS[it.src.id], len = k && k.length;
-  const marks = k ? [0, ...k.cuts, len] : null;
+const TIME = /^\d[\d:.]*$/;
+
+// Moves a start-end range, or a single time, onto the real cuts of a video.
+const marksOf = it => { const k = CUTS[it.src.id]; return k ? [0, ...k.cuts, k.length] : null; };
+function snapRange(it, a, b) {
+  const marks = marksOf(it);
+  if (!marks) return {it, a, b};
+  const len = marks[marks.length - 1];
   const near = (t, lo, hi) => { let best = null; for (const m of marks) if (m > lo && m < hi && Math.abs(m - t) <= 2.5 && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; return best ?? t; };
+  a = near(a, -1, b - 1); b = near(b, a + 1, len + 1);
+  return {it, a, b, cut: true};
+}
+function snapShot(it, t) {
+  const marks = marksOf(it);
+  if (!marks) return {it, a: t, b: t + 4};
+  let i = marks.findIndex(v => v > t); if (i < 1) i = marks.length - 1;
+  let a = marks[i - 1], b = marks[i];
+  if (b - a < 1.5 && marks[i + 1] !== undefined) b = marks[i + 1];   // too short: take the next shot too
+  if (b - a > 6) { a = Math.max(a, t - 2.5); b = Math.min(b, a + 5); } // long shot: about 5 seconds around the time
+  return {it, a, b, cut: true};
+}
+const usable = c => c && c.b - c.a >= 1;
+const settle = c => (c.cut && (c.a += 0.05), c);   // a hair past the cut, so the last frame of the shot before it never shows
+
+function clipsOf(it) {
   return (it.clips || '').split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => {
     let m = x.match(/^(\d[\d:.]*)\s*(?:-|\u2013|\u2014|to)\s*(\d[\d:.]*)$/i);
-    if (m) {
-      let a = secs(m[1]), b = secs(m[2]);
-      if (marks) { a = near(a, -1, b - 1); b = near(b, a + 1, len + 1); }
-      return {it, a, b};
-    }
+    if (m) return snapRange(it, secs(m[1]), secs(m[2]));
     if (!(m = x.match(/^(\d[\d:.]*)$/))) return null;
-    const t = secs(m[1]);
-    if (!marks) return {it, a: t, b: t + 4};
-    let i = marks.findIndex(v => v > t); if (i < 1) i = marks.length - 1;
-    let a = marks[i - 1], b = marks[i];
-    if (b - a < 1.5 && marks[i + 1] !== undefined) b = marks[i + 1];   // too short: take the next shot too
-    if (b - a > 6) { a = Math.max(a, t - 2.5); b = Math.min(b, a + 5); } // long shot: about 5 seconds around the time
-    return {it, a, b};
-  }).filter(c => c && c.b - c.a >= 1).map(c => (marks && (c.a += 0.05), c));
+    return snapShot(it, secs(m[1]));
+  }).filter(usable).map(settle);
+}
+
+// A time from a clips-tab cell: 0:14, 1:05.5 or just seconds. Google Sheets sometimes turns a typed
+// 0:14 into a clock value and publishes it as 0:14:00 or 12:14:00 AM, so those are read as 0:14 too.
+function clock(x) {
+  const m = String(x).trim().toLowerCase().match(/^(\d+(?::\d+){0,2}(?:\.\d+)?)\s*([ap]m)?$/);
+  if (!m) return NaN;
+  const p = m[1].split(':');
+  if (m[2] === 'am' && p.length > 1 && +p[0] === 12) p[0] = '0';
+  if (p.length === 3 && +p[2] === 0) p.pop();
+  return secs(p.join(':'));
+}
+
+// The clips tab. Columns (headings in row 1, any order):
+//   video  a Vimeo link or number; the video must also be in the work tab
+//   start  where the clip begins        end  where it stops (leave empty for "the whole shot at start")
+//   snap   "exact" plays start-end as typed; empty snaps to the nearest real cuts
+//   show   "no" skips the clip           first  "yes" opens the page with this clip
+function tabClips(vim) {
+  const h = CLIPTAB[0].map(x => x.trim().toLowerCase()), col = n => h.indexOf(n);
+  const byId = new Map(vim.map(it => [it.src.id, it]));
+  const out = []; let hidden = 0, bad = 0;
+  for (const r of CLIPTAB.slice(1)) {
+    const g = n => col(n) < 0 ? '' : (r[col(n)] || '').trim();
+    const v = g('video');
+    if (!v || v.startsWith('#')) continue;
+    if (/^(n|no|off|hide|hidden|false|0)$/i.test(g('show'))) { hidden++; continue; }
+    const src = /^\d{6,}$/.test(v) ? {kind: 'vimeo', id: v} : source(v);
+    const it = src.kind === 'vimeo' && byId.get(src.id);
+    const a = clock(g('start')), b = g('end') ? clock(g('end')) : null;
+    if (!it || isNaN(a) || (b !== null && isNaN(b))) { bad++; continue; }
+    let c;
+    if (/^(exact|no|off|none|false)$/i.test(g('snap'))) c = {it, a, b: b ?? a + 4};
+    else c = b === null ? snapShot(it, a) : snapRange(it, a, b);
+    if (!(c.cut ? usable(c) : c.b - c.a >= 0.5)) { bad++; continue; }
+    c.first = /^(y|yes|x|true|1)$/i.test(g('first'));
+    out.push(settle(c));
+  }
+  const open = out.filter(c => c.first).length;
+  CLIPINFO = `clips tab: ${out.length} clips from ${new Set(out.map(c => c.it.src.id)).size} videos`
+    + (open ? `, ${open} marked first` : '') + (hidden ? `, ${hidden} hidden` : '') + (bad ? `, ${bad} rows not understood` : '');
+  return out;
+}
+
+function allClips() {
+  const vim = ITEMS.filter(it => it.src.kind === 'vimeo');
+  CLIPINFO = '';
+  return CLIPTAB ? tabClips(vim) : vim.flatMap(clipsOf);
+}
+
+// The order the clips play in: a fresh shuffle on every visit. A clip marked "first" in the clips tab
+// opens the page (if several are marked, one of them is picked at random). A video's "max clips" number
+// in the work tab limits how many of its clips are in the loop; which ones is random each visit.
+function arrange(clips) {
+  for (let i = clips.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [clips[i], clips[j]] = [clips[j], clips[i]]; }
+  const firsts = clips.filter(c => c.first);
+  const open = firsts.length ? firsts[Math.floor(Math.random() * firsts.length)] : null;
+  const used = {}, out = [];
+  if (open) { out.push(open); used[open.it.src.id] = 1; }
+  for (const c of clips) {
+    if (c === open) continue;
+    const id = c.it.src.id;
+    if ((used[id] = (used[id] || 0) + 1) > (c.it.max || Infinity)) continue;
+    out.push(c);
+  }
+  return out;
 }
 
 // Plays the clips in order as hard cuts, one after another, then starts over.
 // Two players take turns: the next clip loads and waits while the current one plays.
 // A clip that won't load within 8 seconds is skipped, so one stuck video can never
 // leave another playing straight through. Add ?clips to the address to see each clip's name.
-function reel(clips, box, fallback) {
+function reel(clips, box, fallback, info) {
   const api = window.Vimeo ? Promise.resolve(window.Vimeo) : new Promise(r => {
     const sc = document.createElement('script');
     sc.src = 'https://player.vimeo.com/api/player.js';
@@ -190,6 +271,7 @@ function reel(clips, box, fallback) {
   const dbg = /[?&]clips\b/.test(location.search) ? Object.assign(document.createElement('div'), {className: 'clipdbg'}) : null;
   if (dbg) { dbg.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font:12px/1.4 monospace;background:rgba(0,0,0,.75);color:#fff;padding:6px 8px;max-width:90vw;white-space:pre'; document.body.append(dbg); }
   const log = t => { if (!dbg) return; const l = (dbg.textContent ? dbg.textContent.split('\n') : []).concat(new Date().toLocaleTimeString() + ' ' + t); dbg.textContent = l.slice(-8).join('\n'); };
+  if (info) log(info);
   const name = c => `${c.it.title || c.it.autoTitle || c.it.src.id} ${c.a.toFixed(1)}-${c.b.toFixed(1)}`;
   const within = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(false), ms))]);
   const run = heroRun, stale = () => run !== heroRun;
@@ -440,6 +522,10 @@ async function sections(get) {
   let text = '';
   const get = async u => { const r = await fetch(u, {cache: 'no-store'}); if (!r.ok) throw 0; const t = await r.text(); if (!t.trim() || /^\s*</.test(t)) throw 0; return t; };
   const order = sections(get);
+  const tab = !S.clipsTab || PV ? Promise.resolve(null) : get(S.clipsTab).then(t => {
+    const rows = parseCSV(t);
+    return rows.length > 1 && rows[0].some(x => x.trim().toLowerCase() === 'video') ? rows : null;
+  }).catch(() => null);
   const cuts = PV ? Promise.resolve({}) : fetch('cuts.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
   try { text = PV ? PV.__csv : await get(S.sheet || 'work.csv'); } catch { try { text = await get('work.csv'); } catch {} }
   await order;
@@ -448,6 +534,7 @@ async function sections(get) {
   render();
   // Start the clips behind your name right away; they only need the links, not each video's details.
   CUTS = await cuts;
+  CLIPTAB = await tab;
   hero();
   await Promise.all(ITEMS.map(lookup));
   render();

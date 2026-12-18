@@ -17,6 +17,11 @@ window.SITE = {
   // of your sheet's clients tab between the quotes. Leave it empty ('') and the site reads
   // clients.csv from this folder instead.
   clients: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTfVg1i1UvRMwy18rodeYz4B-upl4YruNcPz4EztXtny_DaQiOWLp1HOSo4tWASUTMLJ66Zd7Hn_b8F/pub?gid=289245784&single=true&output=csv',
+
+  // Opening-reel control tab (optional). After you add a "clips" tab to your sheet and publish it
+  // (File > Share > Publish to web > that tab > CSV), paste its link between the quotes.
+  // Leave it empty ('') and the clips column in the work tab is used instead.
+  clipsTab: '',
   // Only used if the clients list can't be loaded.
   marquee: ['Mastercard', 'JetBlue', 'General Mills', 'Intel', 'Bribe.GG'],
 

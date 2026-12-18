@@ -142,3 +142,18 @@ on top of `tools/share/bg.png` (the background). To change it, open the **Action
 **Make share image**, press **Run workflow**, and paste a link to a new background picture
 (or leave it empty to redraw with the saved one). Then change `share.jpg?v=4` in `index.html`
 to the next number, so apps fetch the new picture instead of the one they remember.
+
+## Controlling the opening clips (the "clips" tab)
+
+Optional. Add a tab named `clips` to the sheet, publish it as CSV, and paste the link into `clipsTab` in `config.js`. One row per clip, headings in row 1:
+
+| video | start | end | snap | show | first |
+|---|---|---|---|---|---|
+| Vimeo link or number | 0:14 | 0:22 | leave empty, or `exact` | `no` hides the clip | `yes` opens the page with it |
+
+- `start` and `end` as `0:14` or seconds. Leave `end` empty to play the whole shot at `start`.
+- Empty `snap` moves the ends to the nearest real cut. `exact` plays precisely start to end.
+- Every other clip plays in a fresh random order each visit. If several rows say `first`, one of them is picked.
+- To stop one video dominating, add a `max clips` column to the **work** tab: a number limits how many of that video's clips are in the loop (which ones is random).
+- The video must also be a row in the work tab. With `?clips` on the URL the debug log says how many clips were read.
+- If the tab is empty or can't be loaded, the old `clips` column in the work tab is used.

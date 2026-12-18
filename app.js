@@ -96,7 +96,7 @@ function card(it, i, big, wide = true) {
 }
 
 let ITEMS = [];
-let TOP = null;   // the film behind the Play button: the first video in the top section on the page
+let TOP = null;   // the backup film behind your name if the clips can't play: the first video in the top section
 function render() {
   const cats = [...ORDER];
   ITEMS.forEach(it => it.cats.forEach(c => cats.includes(c) || cats.push(c)));
@@ -112,16 +112,12 @@ function render() {
         : `<div class="empty">${esc(PV ? PV.__emptyText : 'Nothing here yet.')}</div>`}
     </div></section>`;
   }).join('');
-  const f = TOP = (used.length && ITEMS.find(it => it.cats.includes(used[0]))) || ITEMS[0];
-  if (f) {
-    $('feat').dataset.i = ITEMS.indexOf(f);
-    $('featName').textContent = name(f);
-  }
+  TOP = (used.length && ITEMS.find(it => it.cats.includes(used[0]))) || ITEMS[0];
 }
 
 // The top of the page: your clips playing silently behind your name, in a random order, cut one after another.
 // Until the first clip is playing the background stays dark. Where video can't play
-// (preview page, reduced motion, or Vimeo fails), one still frame of the Play-button film shows instead.
+// (preview page, reduced motion, or Vimeo fails), one still frame of the first video in the top section shows instead.
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const MOTION = S.motion !== false && !PV;
@@ -388,7 +384,7 @@ if (fine) {
   const cur = $('cur');
   addEventListener('pointermove', e => {
     cur.style.transform = `translate(${e.clientX}px,${e.clientY}px)`;
-    cur.classList.toggle('on', !!e.target.closest('.card,.reel'));
+    cur.classList.toggle('on', !!e.target.closest('.card'));
   }, {passive: true});
   document.addEventListener('pointerleave', () => cur.classList.remove('on'));
 }

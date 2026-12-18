@@ -87,7 +87,6 @@ Add a tab named **sections** to your Google Sheet (no publishing needed). Row 1 
 
 - **section**: one per row, top to bottom in the order they appear on the site and in the menu.
   Drag rows to reorder. The names match the `category` column in the work tab.
-- The first video in the top section is the film behind the **Play** button under your name.
 - **show**: `no` hides the section (its videos still show in any other section they're in).
 - **layout**: `vertical` for tall 9:16 cards (TikToks, Reels, Shorts, vertical Vimeo), `wide` for 16:9,
   or empty to decide from the videos: a section where every video is vertical gets tall cards.

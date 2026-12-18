@@ -46,13 +46,6 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .loc{margin:8px 0 0 2px;display:flex;align-items:center;gap:6px;font-size:clamp(15px,1.4vw,18px);font-weight:600;color:#e6ddd0}
 .loc svg{color:var(--red);flex:none}
 .hero h1{font-size:clamp(84px,19vw,280px);font-weight:900;line-height:.8;text-transform:uppercase;letter-spacing:-.01em;color:#fff;margin-left:-.04em}
-.reel{margin-top:clamp(18px,3vh,30px);display:inline-flex;align-items:center;gap:14px;background:none;border:0;color:#fff;font:600 17px Manrope,sans-serif;cursor:pointer;padding:0;min-height:44px}
-.reel b{font-weight:800}
-.reel:hover .play,.reel:focus-visible .play{transform:scale(1.1)}
-.reel:focus-visible{outline:2px solid #fff;outline-offset:6px;border-radius:40px}
-.play{width:62px;height:62px;flex:none;border-radius:50%;background:var(--red);display:grid;place-items:center;transition:transform .25s;box-shadow:0 0 0 0 rgba(255,59,48,.6);animation:pulse 2.2s infinite}
-.play::before{content:"";border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:5px}
-@keyframes pulse{70%{box-shadow:0 0 0 18px rgba(255,59,48,0)}100%{box-shadow:0 0 0 0 rgba(255,59,48,0)}}
 
 /* scrolling strip of clients */
 .marquee{background:var(--bg);color:#bdb6ac;overflow:hidden;padding:18px 0;white-space:nowrap;border-top:1px solid rgba(245,240,232,.09);border-bottom:1px solid rgba(245,240,232,.09)}
@@ -114,7 +107,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 /* PLAY bubble that follows the pointer over work */
 #cur{position:fixed;left:0;top:0;z-index:30;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font:800 15px Manrope,sans-serif;text-transform:uppercase;letter-spacing:.06em;pointer-events:none;opacity:0;scale:.3;transition:opacity .2s,scale .25s}
 #cur.on{opacity:1;scale:1}
-@media(hover:hover) and (pointer:fine){.card,.reel{cursor:none}}
+@media(hover:hover) and (pointer:fine){.card{cursor:none}}
 
 dialog{border:0;padding:0;background:var(--bg2);color:var(--ink);border-radius:10px;width:min(1180px,94vw);max-height:92vh;overflow:auto}
 dialog::backdrop{background:rgba(0,0,0,.9)}
@@ -140,7 +133,6 @@ dialog.v .player{aspect-ratio:9/16}
   .mark{font-size:22px}
   nav a{padding:10px 9px;font-size:13px}
   .vf,.rec{display:none}
-  .play{width:54px;height:54px}
   .grid.v{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:520px){nav{display:none}}

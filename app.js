@@ -436,14 +436,25 @@ function reel(clips, box, fallback, info, opt = {}) {
 // fit beside it) spans the full width. Rows are only known once the page is laid out, so this measures
 // them, and again whenever the window changes size.
 function fitRows() {
+  // Mixed layout: a wide video alone on its row spans the full width.
   document.querySelectorAll('.grid.m').forEach(g => {
     const cards = [...g.querySelectorAll(':scope > .card')];
     cards.forEach(c => c.classList.remove('solo'));
-    const rows = new Map();
-    cards.forEach(c => { const t = c.offsetTop; rows.set(t, [...(rows.get(t) || []), c]); });
-    rows.forEach(r => { if (r.length === 1 && parseFloat(r[0].style.getPropertyValue('--ar')) >= 1) r[0].classList.add('solo'); });
+    rowsOf(cards).forEach(r => { if (r.length === 1 && parseFloat(r[0].style.getPropertyValue('--ar')) >= 1) r[0].classList.add('solo'); });
+  });
+  // Wide grid: a short last row stretches its cards to fill the row (one card alone goes full width).
+  document.querySelectorAll('.grid:not(.m):not(.v)').forEach(g => {
+    const cards = [...g.querySelectorAll(':scope > .card:not(.big)')];
+    cards.forEach(c => { c.style.gridColumn = ''; c.classList.remove('solo'); });
+    const rows = rowsOf(cards), last = rows[rows.length - 1];
+    if (!last) return;
+    const span = parseInt(getComputedStyle(last[0]).gridColumnStart.replace('span', '')) || 2, per = Math.round(6 / span);
+    if (last.length >= per) return;
+    last.forEach(c => c.style.gridColumn = 'span ' + Math.floor(6 / last.length));
+    if (last.length === 1) last[0].classList.add('solo');
   });
 }
+const rowsOf = cards => { const m = new Map(); cards.forEach(c => { const t = c.offsetTop; m.set(t, [...(m.get(t) || []), c]); }); return [...m.values()]; };
 let fitT;
 addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitRows, 150); });
 

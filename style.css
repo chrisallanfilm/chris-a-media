@@ -70,9 +70,13 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .sec .head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:clamp(20px,3vw,36px);flex-wrap:wrap}
 .sec h2{font-size:clamp(48px,8vw,112px);text-transform:uppercase;font-weight:900;line-height:.85}
 .sec .head span{color:var(--dim);font-size:15px;font-weight:600;padding-bottom:6px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 22px;align-items:start}
-@media(max-width:1000px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* Wide grid: 6 narrow columns, each card 2 of them (3 across), 3 (2 across) or all 6 (1 across), so a
+   short last row can stretch its cards to fill the row (see fitRows in app.js). */
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:40px 22px;align-items:start}
+.grid>.card{grid-column:span 2}
+@media(max-width:1000px){.grid>.card{grid-column:span 3}}
+@media(max-width:600px){.grid>.card{grid-column:span 6}}
+.grid.v>.card{grid-column:auto}
 .grid.v{grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(200px*var(--s,1))),1fr))}
 /* mixed: rows filled edge to edge, every card in a row the same height, each keeping its video's shape */
 .grid.m{display:flex;flex-wrap:wrap;align-items:flex-start;--h:260px}
@@ -81,10 +85,10 @@ nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
 .grid.m .rb{flex-basis:100%;height:0}
 .grid.m .card.solo{flex:1 1 100%;max-width:none}
 /* full-width card: the text centers under the video, a size up */
-.grid.m .card.solo .txt{text-align:center}
-.grid.m .card.solo h3{font-size:clamp(28px,3vw,44px);margin-top:18px}
-.grid.m .card.solo .r{font-size:15px}
-.grid.m .card.solo p{margin:8px auto 0;font-size:17px;max-width:60ch}
+.grid .card.solo .txt{text-align:center}
+.grid .card.solo h3{font-size:clamp(28px,3vw,44px);margin-top:18px}
+.grid .card.solo .r{font-size:15px}
+.grid .card.solo p{margin:8px auto 0;font-size:17px;max-width:60ch}
 .grid.m::after{content:"";flex:1e4 1 0}
 .grid.m .card h3{font-size:clamp(20px,1.8vw,26px)}
 .card{display:block;width:100%;align-self:start;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;font:inherit}

@@ -43,6 +43,7 @@ Add one row to the work list. Only the first two columns are required.
 | clips | Optional. Moments to play behind your name, as start-end times (`0:40-0:46, 2:00-2:06`) or single times (`0:40` plays that whole shot). Vimeo only. Each clip starts and ends on the nearest real cut (see below). |
 | weight | Optional. How often this video comes up behind your name compared with the others. Empty = normal, `2` = about twice as often, `0.5` = half, `0` = never. |
 | max clips | Optional. A number limits how many of this video's clips are used. |
+| autoplay | Optional. Empty follows the section's autoplay setting. `yes` makes this video's card play its clips in any section, `no` keeps it a still picture even in an autoplay section. |
 | new row | Optional. `yes` starts a new row at this video in sections with the mixed layout. |
 
 - The order on the page is the order of the rows. Move a row up to move it up.
@@ -99,7 +100,7 @@ Add a tab named **sections** to your Google Sheet (no publishing needed). Row 1 
 - **size**: `small`, `large` or `x-large` makes the cards in a mixed or vertical section smaller or bigger. Empty is normal.
 - **autoplay**: `yes` makes every card in the section play its own clips (the ones in the work tab's
   `clips` column), muted, shuffled, on a loop, while the card is on screen. A video with no clips
-  keeps its still picture. Vimeo only.
+  keeps its still picture. Vimeo only. A video's own `autoplay` column in the work tab overrides this.
 - **Which videos go in a section** is set in the work tab's `category` column. A video can be in
   two sections: `AI work; Narrative films`. Inside a section, videos follow the order of the work tab rows.
 - **New section**: type a new name in a video's `category`, then add it to this tab where you want it.

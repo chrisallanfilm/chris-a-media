@@ -44,7 +44,7 @@ function toItems(rows) {
     const link = g('link');
     if (!link || link.startsWith('#')) return null;
     return { link, cats: (g('category') || 'Other').split(/[,;|\/]/).map(canon).filter(Boolean),
-      title: g('title'), role: g('role'), note: g('note'), clips: g('clips'), max: parseInt(g('max clips'), 10) || 0, weight: weightOf(g('weight')), brk: /^(y|yes|x|true|1|on)$/i.test(g('new row')), src: source(link) };
+      title: g('title'), role: g('role'), note: g('note'), clips: g('clips'), max: parseInt(g('max clips'), 10) || 0, weight: weightOf(g('weight')), brk: /^(y|yes|x|true|1|on)$/i.test(g('new row')), ap: /^(y|yes|x|true|1|on)$/i.test(g('autoplay')) ? true : /^(n|no|off|false|0)$/i.test(g('autoplay')) ? false : null, src: source(link) };
   }).filter(Boolean);
 }
 
@@ -115,10 +115,10 @@ function render() {
     // Layout: vertical / wide as set; mixed = rows where each card keeps its video's shape;
     // auto (or empty) = vertical if every video is vertical, wide if none are, mixed if both.
     const lay = LAYOUT[c] || (list.every(([it]) => isV(it)) ? 'v' : list.some(([it]) => isV(it)) ? 'm' : 'w');
-    const vert = lay === 'v', ap = AUTO.includes(c);
+    const vert = lay === 'v', secAp = AUTO.includes(c), apOf = it => it.ap ?? secAp;   // a video's own autoplay setting wins over its section's
     const cards = lay === 'm'
-      ? list.map(([it, i], k) => (k && it.brk ? '<i class="rb"></i>' : '') + card(it, i, false, 'm', ap)).join('')
-      : list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !isV(x)), !vert, ap)).join('');
+      ? list.map(([it, i], k) => (k && it.brk ? '<i class="rb"></i>' : '') + card(it, i, false, 'm', apOf(it))).join('')
+      : list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !isV(x)), !vert, apOf(it))).join('');
     return `<section class="band sec" id="${slug(c)}"><div class="wrap">
       <div class="head"><h2>${esc(c)}</h2><span>${list.length ? list.length + (list.length === 1 ? ' piece' : ' pieces') : ''}</span></div>
       ${list.length ? `<div class="grid${vert ? ' v' : lay === 'm' ? ' m' : ''}"${SIZE[c] ? ` style="--s:${SIZE[c]}"` : ''}>${cards}</div>`

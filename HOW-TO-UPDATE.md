@@ -78,12 +78,13 @@ file name matches the client's name exactly as the rule above says.
 
 Add a tab named **sections** to your Google Sheet (no publishing needed). Row 1 is the headings:
 
-| section | show | layout |
-|---|---|---|
-| Social & TikTok | | vertical |
-| AI work | | |
-| Commercial & branded | | wide |
-| Trailers & edits | no | |
+| section | show | layout | autoplay |
+|---|---|---|---|
+| Featured work | | | yes |
+| Social & TikTok | | vertical | |
+| AI work | | | |
+| Commercial & branded | | wide | |
+| Trailers & edits | no | | |
 
 - **section**: one per row, top to bottom in the order they appear on the site and in the menu.
   Drag rows to reorder. The names match the `category` column in the work tab.
@@ -91,6 +92,9 @@ Add a tab named **sections** to your Google Sheet (no publishing needed). Row 1 
 - **layout**: `vertical` for tall 9:16 cards (TikToks, Reels, Shorts, vertical Vimeo), `wide` for 16:9,
   or empty to decide from the videos: a section where every video is vertical gets tall cards.
   A video whose shape doesn't match its card shows whole on a blurred copy of itself.
+- **autoplay**: `yes` makes every card in the section play its own clips (the ones in the work tab's
+  `clips` column), muted, shuffled, on a loop, while the card is on screen. A video with no clips
+  keeps its still picture. Vimeo only.
 - **Which videos go in a section** is set in the work tab's `category` column. A video can be in
   two sections: `AI work; Narrative films`. Inside a section, videos follow the order of the work tab rows.
 - **New section**: type a new name in a video's `category`, then add it to this tab where you want it.

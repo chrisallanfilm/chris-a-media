@@ -14,6 +14,7 @@ const ALIAS = {ai:'AI work','ai work':'AI work',commercial:'Commercial & branded
   social:'Social & TikTok',tiktok:'Social & TikTok',tiktoks:'Social & TikTok'};
 let ORDER = S.categories || [];
 let HIDE = []; // sections set to "no" in the sections tab's show column
+let AUTO = [];  // sections whose cards play their own clips (sections tab: autoplay)
 let LAYOUT = {}; // section -> "v" (tall cards), "w" (wide cards) or "" (decide from the videos), from the sections tab's layout column
 const canon = c => {
   const k = c.trim().toLowerCase();
@@ -88,8 +89,8 @@ const img = (it, wide) => !it.thumb ? `<span class="t">${esc(name(it))}</span>`
   : odd(it, wide) ? `<img class="bg" src="${esc(it.thumb)}" alt="" loading="lazy"><img class="fg" src="${esc(it.thumb)}" alt="" loading="lazy">`
   : `<img src="${esc(it.thumb)}" alt="" loading="lazy">`;
 
-function card(it, i, big, wide = true) {
-  return `<button class="card${big ? ' big' : ''}" data-i="${i}">
+function card(it, i, big, wide = true, ap = false) {
+  return `<button class="card${big ? ' big' : ''}${ap ? ' ap' : ''}" data-i="${i}">
     <div class="thumb${odd(it, wide) && it.thumb ? ' vt' : ''}">${img(it, wide)}${it.dur ? `<span class="d">${time(it.dur)}</span>` : ''}</div>
     <div class="txt"><h3>${esc(name(it))}</h3>${it.role ? `<div class="r">${esc(it.role)}</div>` : ''}${it.note ? `<p>${esc(it.note)}</p>` : ''}</div>
   </button>`;
@@ -108,11 +109,12 @@ function render() {
     const vert = LAYOUT[c] === 'v' || (LAYOUT[c] !== 'w' && list.length > 0 && list.every(([it]) => isV(it)));
     return `<section class="band sec" id="${slug(c)}"><div class="wrap">
       <div class="head"><h2>${esc(c)}</h2><span>${list.length ? list.length + (list.length === 1 ? ' piece' : ' pieces') : ''}</span></div>
-      ${list.length ? `<div class="grid${vert ? ' v' : ''}">${list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !isV(x)), !vert)).join('')}</div>`
+      ${list.length ? `<div class="grid${vert ? ' v' : ''}">${list.map(([it, i], k) => card(it, i, !vert && list.length >= 3 && k === list.findIndex(([x]) => !isV(x)), !vert, AUTO.includes(c))).join('')}</div>`
         : `<div class="empty">${esc(PV ? PV.__emptyText : 'Nothing here yet.')}</div>`}
     </div></section>`;
   }).join('');
   TOP = (used.length && ITEMS.find(it => it.cats.includes(used[0]))) || ITEMS[0];
+  cardReels();
 }
 
 // The top of the page: your clips playing silently behind your name, in a random order, cut one after another.
@@ -293,20 +295,20 @@ function arrange(clips) {
 // Two players take turns: the next clip loads and waits while the current one plays.
 // A clip that won't load within 8 seconds is skipped, so one stuck video can never
 // leave another playing straight through. Add ?clips to the address to see each clip's name.
-function reel(clips, box, fallback, info) {
+function reel(clips, box, fallback, info, opt = {}) {
   const api = window.Vimeo ? Promise.resolve(window.Vimeo) : new Promise(r => {
     const sc = document.createElement('script');
     sc.src = 'https://player.vimeo.com/api/player.js';
     sc.onload = () => r(window.Vimeo); sc.onerror = () => r(null);
     document.head.append(sc);
   });
-  const dbg = /[?&]clips\b/.test(location.search) ? Object.assign(document.createElement('div'), {className: 'clipdbg'}) : null;
+  const dbg = !opt.quiet && /[?&]clips\b/.test(location.search) ? Object.assign(document.createElement('div'), {className: 'clipdbg'}) : null;
   if (dbg) { dbg.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font:12px/1.4 monospace;background:rgba(0,0,0,.75);color:#fff;padding:6px 8px;max-width:90vw;white-space:pre'; document.body.append(dbg); }
   const log = t => { if (!dbg) return; const l = (dbg.textContent ? dbg.textContent.split('\n') : []).concat(new Date().toLocaleTimeString() + ' ' + t); dbg.textContent = l.slice(-8).join('\n'); };
   if (info) log(info);
   const name = c => `${c.it.title || c.it.autoTitle || c.it.src.id} ${c.a.toFixed(1)}-${c.b.toFixed(1)}`;
   const within = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(false), ms))]);
-  const run = heroRun, stale = () => run !== heroRun;
+  const run = heroRun, stale = opt.stale || (() => run !== heroRun);
   api.then(V => {
     if (stale()) return;
     if (!V) return fallback();
@@ -357,10 +359,34 @@ function reel(clips, box, fallback, info) {
 }
 
 // Silent preview when the pointer rests on a card (live site, mouse only).
+// Cards in an autoplay section play their own video's clips, muted, in a shuffled loop, while they're
+// on screen. A video with no clips keeps its still thumbnail.
+let cardObs = null;
+function cardReels() {
+  if (cardObs) cardObs.disconnect();
+  if (!MOTION || still || !window.IntersectionObserver) return;
+  const cards = [...document.querySelectorAll('.card.ap')];
+  if (!cards.length) return;
+  const clips = allClips();
+  cardObs = new IntersectionObserver(es => es.forEach(e => {
+    const c = e.target, it = ITEMS[+c.dataset.i];
+    const own = it ? clips.filter(x => x.it === it) : [];
+    if (!own.length) return;
+    let box = c.querySelector('.apbox');
+    if (!e.isIntersecting) { if (box) { box.dataset.run = ''; setTimeout(() => box.dataset.run || box.replaceChildren(), 1500); } return; }
+    if (!box) { box = Object.assign(document.createElement('div'), {className: 'apbox'}); c.querySelector('.thumb').append(box); }
+    if (box.dataset.run) return;
+    const run = box.dataset.run = String(Math.random());
+    box.replaceChildren();
+    reel(arrange(own.map(x => ({...x}))), box, () => {}, '', {quiet: true, stale: () => !box.isConnected || box.dataset.run !== run});
+  }), {rootMargin: '150px 0px'});
+  cards.forEach(c => cardObs.observe(c));
+}
+
 let hoverT;
 document.addEventListener('pointerover', e => {
   const c = e.target.closest('.card');
-  if (!c || !MOTION || still || !fine || c.querySelector('.hv')) return;
+  if (!c || !MOTION || still || !fine || c.classList.contains('ap') || c.querySelector('.hv')) return;
   const it = ITEMS[+c.dataset.i];
   if (!it || it.src.kind !== 'vimeo') return;
   clearTimeout(hoverT);
@@ -557,6 +583,7 @@ async function sheetText(u, tab) {
 }
 
 // The sections tab: one section per row, top to bottom, under the heading "section".
+//   autoplay "yes": each card plays its own clips (from the clips column), muted, while it's on screen
 //   show    "no" hides the section          layout  "vertical" (tall 9:16 cards), "wide" (16:9), or empty to decide
 //   from the videos (a section where every video is vertical gets tall cards).
 async function sections(get) {
@@ -565,12 +592,13 @@ async function sections(get) {
     const rows = parseCSV(await get(S.sections, 'sections'));
     const h = (rows[0] || []).map(x => x.trim().toLowerCase());
     if (!h.includes('section')) return;
-    const c = h.indexOf('section'), sh = h.indexOf('show'), ly = h.indexOf('layout');
-    const list = rows.slice(1).map(r => ({n: (r[c] || '').trim(), show: sh < 0 ? '' : (r[sh] || '').trim().toLowerCase(), lay: ly < 0 ? '' : (r[ly] || '').trim().toLowerCase()})).filter(x => x.n);
+    const c = h.indexOf('section'), sh = h.indexOf('show'), ly = h.indexOf('layout'), ap = h.indexOf('autoplay');
+    const list = rows.slice(1).map(r => ({n: (r[c] || '').trim(), show: sh < 0 ? '' : (r[sh] || '').trim().toLowerCase(), lay: ly < 0 ? '' : (r[ly] || '').trim().toLowerCase(), ap: ap < 0 ? '' : (r[ap] || '').trim().toLowerCase()})).filter(x => x.n);
     if (!list.length) return;
     const real = n => (S.categories || []).find(o => o.toLowerCase() === n.toLowerCase()) || ALIAS[n.toLowerCase()] || n;
     ORDER = list.map(x => real(x.n));
     HIDE = list.filter(x => /^(no|n|hide|hidden|false|0)$/.test(x.show)).map(x => real(x.n));
+    AUTO = list.filter(x => /^(y|yes|x|true|1|on)$/.test(x.ap)).map(x => real(x.n));
     LAYOUT = Object.fromEntries(list.map(x => [real(x.n), /^(v|vert|vertical|tall|portrait|9:16)/.test(x.lay) ? 'v' : /^(w|wide|horizontal|landscape|16:9)/.test(x.lay) ? 'w' : '']));
   } catch {}
 }

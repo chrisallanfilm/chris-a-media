@@ -171,7 +171,7 @@ function hero() {
   if (!MOTION || still) return showStill();
   const loopFeatured = () => { if (f.src.kind === 'vimeo') box.append(bgv(f, true)); else showStill(); };
   const play = arrange(clips, {tri: !tall});
-  if (play.length) reel(play, box, loopFeatured, CLIPINFO);
+  if (play.length) reel(play, box, loopFeatured, CLIPINFO, {single: tall || matchMedia('(pointer: coarse)').matches});
   else loopFeatured();
 }
 
@@ -391,6 +391,7 @@ function reel(clips, box, fallback, info, opt = {}) {
   api.then(V => {
     if (stale()) return;
     if (!V) return fallback();
+    if (opt.single) return single(V);
     let k = 0, cur = null, nxt = null, failed = 0;
     const bad = new Set();   // clips that wouldn't load: skipped from then on
     const adv = () => { for (let i = 0; i < clips.length; i++) { k = (k + 1) % clips.length; if (!bad.has(clips[k])) return clips[k]; } return null; };
@@ -408,6 +409,7 @@ function reel(clips, box, fallback, info, opt = {}) {
       const lead = ps.reduce((m, q) => q.x.b - q.x.a < m.x.b - m.x.a ? q : m);
       const slot = {c: {...c, a: lead.x.a, b: lead.x.b}, orig: c, v, p: lead.p, ps, done: false};
       slot.ready = within(Promise.all(ps.map(q => q.p.ready().then(() => q.p.setCurrentTime(q.x.a)).then(() => q.p.pause()))).then(() => true, () => false), 8000);
+      slot.ready.then(() => { slot.settled = true; });
       return slot;
     };
     const drop = slot => { clearInterval(slot.watch); slot.v.remove(); slot.ps.forEach(q => q.p.destroy().catch(() => {})); };
@@ -429,7 +431,9 @@ function reel(clips, box, fallback, info, opt = {}) {
       const next = () => {
         if (slot.done || cur !== slot) return;
         if (clips.length === 1) { slot.p.setCurrentTime(slot.c.a).catch(() => {}); return; }
-        slot.done = true; clearInterval(slot.watch); go(nxt);
+        slot.done = true; clearInterval(slot.watch);
+        if (!nxt || !nxt.settled) slot.ps.forEach(q => q.p.pause().catch(() => {}));   // next one not ready: hold on the last frame rather than run on past the clip
+        go(nxt);
       };
       slot.p.on('timeupdate', d => { last = Date.now(); if (d.seconds >= slot.c.b - 0.35) next(); });
       slot.p.on('ended', next);
@@ -445,6 +449,44 @@ function reel(clips, box, fallback, info, opt = {}) {
     };
     go(prep(clips[0]));
   });
+  // Phones: one player, each clip loaded into it in turn. Phones often won't get a second video ready
+  // while one is playing, so nothing is loaded ahead; there can be a short beat between clips.
+  function single(V) {
+    let k = 0, failed = 0, id = clips[0].it.src.id;
+    const f = bgv(clips[0].it, false, clips[0].a), p = new V.Player(f);
+    box.append(f);
+    let shown = false, c = null, t0 = 0, last = 0;
+    p.on('timeupdate', d => { last = Date.now(); if (c && d.seconds >= c.b - 0.35) step(); });
+    p.on('ended', () => step());
+    const watch = setInterval(() => {
+      if (stale()) { clearInterval(watch); f.remove(); p.destroy().catch(() => {}); return; }
+      if (c && (Date.now() - last > 6000 || Date.now() - t0 > (c.b - c.a) * 1000 + 8000)) step();
+    }, 1000);
+    let busy = false;
+    const step = async () => {
+      if (busy || stale()) return;
+      busy = true;
+      const n = c ? clips[k = (k + 1) % clips.length] : clips[0];
+      const ok = await within((async () => {
+        if (n.it.src.id !== id) {
+          const h = n.it.h || n.it.src.h;
+          await p.loadVideo(`https://player.vimeo.com/video/${n.it.src.id}${h ? '?h=' + h : ''}`);
+          id = n.it.src.id;
+          f.style.setProperty('--z', zoomOf(n.it)); f.style.setProperty('--ar', arOf(n.it).toFixed(4));
+        }
+        await p.setCurrentTime(n.a);
+        await p.play();
+        return true;
+      })().catch(() => false), 10000);
+      busy = false;
+      if (stale()) return;
+      if (!ok) { log('skipped ' + name(n)); c = n; if (++failed >= (clips.unique || clips.length)) { clearInterval(watch); f.remove(); return fallback(); } return step(); }
+      failed = 0; c = n; t0 = last = Date.now();
+      if (!shown) { f.classList.add('on'); shown = true; }
+      log('playing ' + name(n));
+    };
+    p.ready().then(step, () => fallback());
+  }
 }
 
 // Silent preview when the pointer rests on a card (live site, mouse only).
@@ -516,7 +558,7 @@ function cardReels() {
     if (box.dataset.run) return;
     const run = box.dataset.run = String(Math.random());
     box.replaceChildren();
-    reel(arrange(own.map(x => ({...x}))), box, () => {}, '', {quiet: true, stale: () => !box.isConnected || box.dataset.run !== run});
+    reel(arrange(own.map(x => ({...x}))), box, () => {}, '', {quiet: true, single: matchMedia('(pointer: coarse)').matches, stale: () => !box.isConnected || box.dataset.run !== run});
   }), {rootMargin: '150px 0px'});
   cards.forEach(c => cardObs.observe(c));
 }

@@ -33,7 +33,11 @@ nav a.on{color:#fff;text-decoration:underline;text-decoration-color:var(--red);t
 .rail:hover a .t,.rail a:focus-visible .t{opacity:1;transform:none}
 .rail a:hover,.rail a.on{color:#fff}
 .rail a:hover::before{width:22px;opacity:1}
-.rail a.on::before{width:28px;background:var(--red);opacity:1}
+/* the current section: its name in red (in the margin beside the page), in place of a line */
+.rail:not(.tight) a.on::before{display:none}
+.rail:not(.tight) a.on .t{opacity:1;transform:none;color:var(--red);background:none;padding:3px 0;font-size:13px;font-weight:800;line-height:1.15;white-space:normal;max-width:var(--gut);text-transform:uppercase;letter-spacing:.04em}
+.rail:not(.tight):hover a.on .t{background:rgba(14,13,12,.88);padding:5px 9px;max-width:none;white-space:nowrap}
+.rail.tight a.on::before{width:28px;background:var(--red);opacity:1}
 @media(max-width:1099px){.rail{display:none}}
 
 /* hero: full screen, moving picture, giant name */

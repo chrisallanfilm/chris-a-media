@@ -556,7 +556,13 @@ function spy() {
   for (const a of links) { const el = document.getElementById(a.getAttribute('href').slice(1)); if (el && el.getBoundingClientRect().top + scrollY <= line) id = el.id; }
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && links.length) id = links[links.length - 1].getAttribute('href').slice(1);   // at the very bottom: the last one
   const first = $('sections').getBoundingClientRect().top + scrollY;
-  if (rail) rail.classList.toggle('show', scrollY + innerHeight * 0.6 > first);
+  if (rail) {
+    rail.classList.toggle('show', scrollY + innerHeight * 0.6 > first);
+    // room for the current section's name: the empty margin between the rail and the page's content
+    const w = document.querySelector('#sections .wrap'), gut = w ? w.getBoundingClientRect().left - rail.getBoundingClientRect().left - 12 : 0;
+    rail.style.setProperty('--gut', Math.max(0, Math.round(gut)) + 'px');
+    rail.classList.toggle('tight', gut < 70);   // too little room for a name: a red line instead
+  }
   [...links, ...(rail ? rail.querySelectorAll('a') : [])].forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
   if (id !== spyId) {
     spyId = id;

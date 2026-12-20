@@ -70,6 +70,8 @@ nav a.on{color:#fff;text-decoration:underline;text-decoration-color:var(--red);t
 .loc{margin:8px 0 0 2px;display:flex;align-items:center;gap:6px;font-size:clamp(15px,1.4vw,18px);font-weight:600;color:#e6ddd0}
 .loc svg{color:var(--red);flex:none}
 .hero h1{font-size:clamp(84px,19vw,280px);font-weight:900;line-height:.8;text-transform:uppercase;letter-spacing:-.01em;color:#fff;margin-left:-.04em}
+/* outlined name: the clips show through the letters (browsers that can't outline text keep it solid white) */
+@supports (-webkit-text-stroke:1px #fff){.hero h1{color:transparent;-webkit-text-stroke:clamp(1.5px,.22vw,3px) #fff;paint-order:stroke fill}}
 
 /* scrolling strip of clients */
 .marquee{background:var(--bg);color:#bdb6ac;overflow:hidden;padding:18px 0;white-space:nowrap;border-top:1px solid rgba(245,240,232,.09);border-bottom:1px solid rgba(245,240,232,.09)}

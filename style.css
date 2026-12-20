@@ -27,7 +27,7 @@ nav a.on{color:#fff;text-decoration:underline;text-decoration-color:var(--red);t
 /* side rail: the menu as short lines down the left edge; the current section's line is long and red; names show on hover */
 .rail{position:fixed;left:clamp(10px,1.4vw,26px);top:50%;transform:translateY(-50%);z-index:15;display:flex;flex-direction:column;gap:2px;opacity:0;pointer-events:none;transition:opacity .35s}
 .rail.show{opacity:1;pointer-events:auto}
-.rail a{display:flex;align-items:center;gap:10px;min-height:24px;text-decoration:none;color:#8a8278}
+.rail a{display:flex;align-items:center;gap:10px;min-height:24px;padding:0;border-radius:0;text-decoration:none!important;color:#8a8278;background:none!important}
 .rail a::before{content:"";flex:none;width:14px;height:2px;border-radius:2px;background:currentColor;opacity:.55;transition:width .25s,background .25s,opacity .25s}
 .rail a .t{font:600 12px/1 Manrope,sans-serif;white-space:nowrap;padding:5px 9px;border-radius:999px;background:rgba(14,13,12,.88);opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s;pointer-events:none}
 .rail:hover a .t,.rail a:focus-visible .t{opacity:1;transform:none}
@@ -35,7 +35,8 @@ nav a.on{color:#fff;text-decoration:underline;text-decoration-color:var(--red);t
 .rail a:hover::before{width:22px;opacity:1}
 /* the current section: its name in red (in the margin beside the page), in place of a line */
 .rail:not(.tight) a.on::before{display:none}
-.rail:not(.tight) a.on .t{opacity:1;transform:none;color:var(--red);background:none;padding:3px 0;font-size:13px;font-weight:800;line-height:1.15;white-space:normal;max-width:var(--gut);text-transform:uppercase;letter-spacing:.04em}
+.rail:not(.tight) a.on{padding:6px 0}
+.rail:not(.tight) a.on .t{opacity:1;transform:none;color:var(--red);background:none;padding:0;font-size:11px;font-weight:800;line-height:1.25;white-space:normal;max-width:min(var(--gut),130px);text-transform:uppercase;letter-spacing:.08em}
 .rail:not(.tight):hover a.on .t{background:rgba(14,13,12,.88);padding:5px 9px;max-width:none;white-space:nowrap}
 .rail.tight a.on::before{width:28px;background:var(--red);opacity:1}
 @media(max-width:1099px){.rail{display:none}}
@@ -82,7 +83,9 @@ nav a.on{color:#fff;text-decoration:underline;text-decoration-color:var(--red);t
 @keyframes mq{to{transform:translateX(-50%)}}
 
 /* sections */
-.sec+.sec{border-top:1px solid var(--line)}
+/* divider between sections: only as wide as the content, so it doesn't run into the side rail */
+.sec+.sec>.wrap{position:relative}
+.sec+.sec>.wrap::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * clamp(36px,6vw,96px));border-top:1px solid var(--line)}
 .sec .head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:clamp(20px,3vw,36px);flex-wrap:wrap}
 .sec h2{font-size:clamp(48px,8vw,112px);text-transform:uppercase;font-weight:900;line-height:.85}
 .sec .head span{color:var(--dim);font-size:15px;font-weight:600;padding-bottom:6px}

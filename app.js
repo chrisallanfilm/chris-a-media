@@ -856,7 +856,7 @@ async function sections(get) {
     const c = h.indexOf('section'), sh = h.indexOf('show'), ly = h.indexOf('layout'), ap = h.indexOf('autoplay'), sz = h.indexOf('size');
     const list = rows.slice(1).map(r => ({n: (r[c] || '').trim(), show: sh < 0 ? '' : (r[sh] || '').trim().toLowerCase(), lay: ly < 0 ? '' : (r[ly] || '').trim().toLowerCase(), ap: ap < 0 ? '' : (r[ap] || '').trim().toLowerCase(), sz: sz < 0 ? '' : (r[sz] || '').trim().toLowerCase()})).filter(x => x.n);
     if (!list.length) return;
-    const real = n => (S.categories || []).find(o => o.toLowerCase() === n.toLowerCase()) || ALIAS[n.toLowerCase()] || n;
+    const real = n => n.trim();   // the sections tab's spelling is the one shown on the site
     ORDER = list.map(x => real(x.n));
     HIDE = list.filter(x => /^(no|n|hide|hidden|false|0)$/.test(x.show)).map(x => real(x.n));
     AUTO = list.filter(x => /^(y|yes|x|true|1|on)$/.test(x.ap)).map(x => real(x.n));

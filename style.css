@@ -71,7 +71,13 @@ nav a.on{color:#fff;text-decoration:underline;text-decoration-color:var(--red);t
 .loc svg{color:var(--red);flex:none}
 .hero h1{font-size:clamp(84px,19vw,280px);font-weight:900;line-height:.8;text-transform:uppercase;letter-spacing:-.01em;color:#fff;margin-left:-.04em}
 /* outlined name: the clips show through the letters (browsers that can't outline text keep it solid white) */
-@supports (-webkit-text-stroke:1px #fff){.hero h1{color:transparent;-webkit-text-stroke:clamp(1.5px,.22vw,3px) #fff;paint-order:stroke fill}}
+/* the name: a white outline over frosted glass, so the clips show through the letters softly.
+   .frost is a blurred, lightly whitened layer cut to the letters' shapes (drawn by frostName in app.js).
+   Without blur support the letters get a partly see-through white fill instead. */
+.hero h1{position:relative;z-index:0}
+@supports (-webkit-text-stroke:1px #fff){.hero h1{color:rgba(255,255,255,.38);-webkit-text-stroke:clamp(1.5px,.22vw,3px) #fff;paint-order:stroke fill}}
+.hero h1 .frost{position:absolute;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(var(--frost-blur,14px)) saturate(1.15);backdrop-filter:blur(var(--frost-blur,14px)) saturate(1.15);background:rgba(255,255,255,var(--frost-white,.16));-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+@supports (-webkit-text-stroke:1px #fff) and ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hero h1.frosted{color:transparent}}
 
 /* scrolling strip of clients */
 .marquee{background:var(--bg);color:#bdb6ac;overflow:hidden;padding:18px 0;white-space:nowrap;border-top:1px solid rgba(245,240,232,.09);border-bottom:1px solid rgba(245,240,232,.09)}

@@ -543,6 +543,40 @@ const rowsOf = cards => { const m = new Map(); cards.forEach(c => { const t = c.
 let fitT;
 addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { fitRows(); spy(); }, 150); });
 
+// The name at the top: frosted glass in the shape of its letters, behind the white outline. A browser
+// can't blur only inside text, so the letters are drawn onto a canvas (in the page's own font, at their
+// exact positions) and that picture cuts a blurred layer to their shape.
+function frostName() {
+  const h = document.querySelector('.hero h1');
+  if (!h || !(CSS.supports('backdrop-filter', 'blur(1px)') || CSS.supports('-webkit-backdrop-filter', 'blur(1px)'))) return;
+  let f = h.querySelector('.frost');
+  if (!f) { f = Object.assign(document.createElement('span'), {className: 'frost'}); f.setAttribute('aria-hidden', 'true'); h.append(f); }
+  const box = h.getBoundingClientRect(), cs = getComputedStyle(h), dpr = Math.min(devicePixelRatio || 1, 2);
+  const texts = [...h.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim());
+  if (!texts.length || !box.width) return;
+  const pad = 20, c = document.createElement('canvas');
+  c.width = Math.ceil((box.width + pad * 2) * dpr); c.height = Math.ceil((box.height + pad * 2) * dpr);
+  const x = c.getContext('2d');
+  x.scale(dpr, dpr);
+  x.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  if ('letterSpacing' in x) x.letterSpacing = cs.letterSpacing;
+  x.fillStyle = '#fff';
+  for (const t of texts) {
+    const r = document.createRange(); r.selectNodeContents(t);
+    const rect = r.getBoundingClientRect(), word = cs.textTransform === 'uppercase' ? t.textContent.trim().toUpperCase() : t.textContent.trim();
+    const m = x.measureText(word), asc = m.fontBoundingBoxAscent ?? m.actualBoundingBoxAscent, desc = m.fontBoundingBoxDescent ?? m.actualBoundingBoxDescent;
+    const base = rect.top - box.top + pad + (rect.height - (asc + desc)) / 2 + asc;
+    x.fillText(word, rect.left - box.left + pad, base);
+  }
+  const url = `url(${c.toDataURL()})`;
+  Object.assign(f.style, {left: -pad + 'px', top: -pad + 'px', width: box.width + pad * 2 + 'px', height: box.height + pad * 2 + 'px', webkitMaskImage: url, maskImage: url});
+  h.classList.add('frosted');
+}
+document.fonts?.ready.then(frostName);
+let frostT;
+addEventListener('resize', () => { clearTimeout(frostT); frostT = setTimeout(frostName, 200); });
+frostName();
+
 // Where am I: the section you're in lights up in the header menu and in the side rail (wide screens).
 // The rail is a copy of the menu down the left edge; it appears once you scroll past the top of the page.
 function buildRail() {

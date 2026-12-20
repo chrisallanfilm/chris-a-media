@@ -55,6 +55,8 @@ function weightOf(x) { const n = parseFloat(String(x).replace(',', '.')); return
 function source(link) {
   let m;
   if ((m = link.match(/vimeo\.com\/(?:.*\/)?(\d{6,})(?:\/([0-9a-f]{6,}))?/i))) return {kind:'vimeo', id:m[1], h:m[2] || ''};
+  // a custom Vimeo link (vimeo.com/yourname/some-name): Vimeo tells us its number when the page loads
+  if (/vimeo\.com\/(?!\d)[\w-]+\/(?!\d+(?:[/?#]|$))[\w-]+/i.test(link)) return {kind:'vimeo', id:'', vanity:true};
   if ((m = link.match(/tiktok\.com\/.*\/video\/(\d+)/i))) return {kind:'tiktok', id:m[1], v:true};
   if ((m = link.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/))) return {kind:'youtube', id:m[1], v:/shorts\//.test(link)};
   return {kind:'link'};
@@ -64,13 +66,13 @@ const lookupOnce = it => it._lk || (it._lk = lookup(it));
 async function lookup(it) {
   if (PV) { Object.assign(it, PV[it.link] || {}); return; }
   const key = 'm:' + it.link;
-  try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.at < 864e5) { Object.assign(it, c.d); return; } } catch {}
+  try { const c = JSON.parse(localStorage.getItem(key)); if (c && Date.now() - c.at < 864e5 && !(it.src.vanity && !c.d.vid)) { Object.assign(it, c.d); return; } } catch {}
   let d = {};
   try {
     if (it.src.kind === 'vimeo') {
       const j = await (await fetch('https://vimeo.com/api/oembed.json?width=1280&url=' + encodeURIComponent(it.link))).json();
       const h = (j.html || '').match(/[?&]h=([0-9a-f]+)/);
-      d = {autoTitle: j.title, thumb: j.thumbnail_url, dur: j.duration, h: h ? h[1] : '', vert: j.height > j.width, ar: j.width && j.height ? j.width / j.height : 0};
+      d = {autoTitle: j.title, thumb: j.thumbnail_url, dur: j.duration, h: h ? h[1] : '', vert: j.height > j.width, ar: j.width && j.height ? j.width / j.height : 0, vid: j.video_id ? String(j.video_id) : ''};
     } else if (it.src.kind === 'tiktok') {
       const j = await (await fetch('https://www.tiktok.com/oembed?url=' + encodeURIComponent(it.link))).json();
       d = {autoTitle: j.title, thumb: j.thumbnail_url};
@@ -876,6 +878,12 @@ async function sections(get) {
   await order;
   clients();
   ITEMS = toItems(parseCSV(text));
+  // Custom Vimeo links: find out which video each one is before showing anything (at most 4 seconds).
+  const named = ITEMS.filter(it => it.src.vanity);
+  if (named.length) {
+    await Promise.race([Promise.all(named.map(lookupOnce)), new Promise(r => setTimeout(r, 4000))]);
+    named.forEach(it => { if (it.vid) it.src.id = it.vid; else it.src = {kind: 'link'}; });   // not found: the card links to Vimeo instead
+  }
   const r0 = location.hash.match(/^#role\/(.+)$/);
   if (r0) ROLE = decodeURIComponent(r0[1]);   // a shared link to one role
   render();

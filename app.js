@@ -208,6 +208,10 @@ const TIME = /^\d[\d:.]*$/;
 // Moves a start-end range, or a single time, onto the real cuts of a video. Only a cut within SNAP
 // seconds of the typed time counts, so a typed time far from any cut is played as typed.
 const SNAP = 1;
+// A detected cut can be a frame or two early, so a clip that starts on one would flash the end of the
+// previous shot. Clips that start on a cut start this much after it.
+const CUT_PAD = 0.1;
+const pad = (a, marks) => a > 0 && marks.includes(a) ? a + CUT_PAD : a;
 const marksOf = it => { const k = CUTS[it.src.id]; return k ? [0, ...k.cuts, k.length] : null; };
 function snapRange(it, a, b) {
   const marks = marksOf(it);
@@ -215,7 +219,7 @@ function snapRange(it, a, b) {
   const len = marks[marks.length - 1];
   const near = (t, lo, hi) => { let best = null; for (const m of marks) if (m > lo && m < hi && Math.abs(m - t) <= SNAP && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; return best ?? t; };
   a = near(a, -1, b - 1); b = near(b, a + 1, len + 1);
-  return {it, a, b, cut: true};
+  return {it, a: pad(a, marks), b, cut: true};
 }
 function snapShot(it, t) {
   const marks = marksOf(it);
@@ -224,7 +228,7 @@ function snapShot(it, t) {
   let a = marks[i - 1], b = marks[i];
   if (b - a < 1.5 && marks[i + 1] !== undefined) b = marks[i + 1];   // too short: take the next shot too
   if (b - a > 6) { a = Math.max(a, t - 2.5); b = Math.min(b, a + 5); } // long shot: about 5 seconds around the time
-  return {it, a, b, cut: true};
+  return {it, a: pad(a, marks), b, cut: true};
 }
 const usable = c => c && c.b - c.a >= 1;
 const settle = c => (c.cut && (c.a += 0.05), c);   // a hair past the cut, so the last frame of the shot before it never shows

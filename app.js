@@ -436,19 +436,28 @@ function reel(clips, box, fallback, info, opt = {}) {
       failed = 0;
       const old = cur; cur = slot;
       let last = Date.now();
+      let timer = 0;
       const next = () => {
+        clearTimeout(timer); timer = 0;
         if (slot.done || cur !== slot) return;
         if (clips.length === 1) { slot.p.setCurrentTime(slot.c.a).catch(() => {}); return; }
         slot.done = true; clearInterval(slot.watch);
-        if (!nxt || !nxt.settled) slot.ps.forEach(q => q.p.pause().catch(() => {}));   // next one not ready: hold on the last frame rather than run on past the clip
+        slot.ps.forEach(q => q.p.pause().catch(() => {}));   // freeze on this clip's last frame until the next one shows, rather than run on into the next shot
         go(nxt);
       };
-      slot.p.on('timeupdate', d => { last = Date.now(); if (d.seconds >= slot.c.b - 0.35) next(); });
+      // The player reports its time only a few times a second, so near the end of the clip a timer is set
+      // for the exact moment, a little early to allow for the next clip taking a moment to appear.
+      slot.p.on('timeupdate', d => {
+        last = Date.now();
+        const left = slot.c.b - d.seconds;
+        if (left <= 0.06) return next();
+        if (left < 1 && !timer) timer = setTimeout(next, Math.max(0, (left - 0.12) * 1000));
+      });
       slot.p.on('ended', next);
       // If the clip stops moving or runs well past its end, move on anyway.
       const t0 = Date.now(), span = (slot.c.b - slot.c.a) * 1000;
       slot.watch = setInterval(() => { if (stale()) return [slot, nxt].forEach(x => x && drop(x)); if (Date.now() - last > 6000 || Date.now() - t0 > span + 8000) next(); }, 1000);
-      await Promise.all(slot.ps.map(q => q.p.setCurrentTime(q.x.a).catch(() => {})));
+      if (!slot.settled) await Promise.all(slot.ps.map(q => q.p.setCurrentTime(q.x.a).catch(() => {})));   // a clip loaded ahead is already parked on its first frame
       await Promise.all(slot.ps.map(q => q.p.play().catch(() => {})));
       if (stale()) return [slot, old].forEach(x => x && drop(x));
       slot.v.classList.add('on'); log('playing ' + name(slot.c));
@@ -464,7 +473,13 @@ function reel(clips, box, fallback, info, opt = {}) {
     const f = bgv(clips[0].it, false, clips[0].a), p = new V.Player(f);
     box.append(f);
     let shown = false, c = null, t0 = 0, last = 0;
-    p.on('timeupdate', d => { last = Date.now(); if (c && d.seconds >= c.b - 0.35) step(); });
+    let timer = 0;
+    p.on('timeupdate', d => {
+      last = Date.now(); if (!c || busy) return;
+      const left = c.b - d.seconds;
+      if (left <= 0.06) return step();
+      if (left < 1 && !timer) timer = setTimeout(() => { timer = 0; step(); }, Math.max(0, (left - 0.12) * 1000));
+    });
     p.on('ended', () => step());
     const watch = setInterval(() => {
       if (stale()) { clearInterval(watch); f.remove(); p.destroy().catch(() => {}); return; }
@@ -473,7 +488,8 @@ function reel(clips, box, fallback, info, opt = {}) {
     let busy = false;
     const step = async () => {
       if (busy || stale()) return;
-      busy = true;
+      busy = true; clearTimeout(timer); timer = 0;
+      if (c) p.pause().catch(() => {});   // hold the last frame while the next clip loads
       const n = c ? clips[k = (k + 1) % clips.length] : clips[0];
       const ok = await within((async () => {
         if (n.it.src.id !== id) {

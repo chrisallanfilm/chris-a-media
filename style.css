@@ -76,7 +76,7 @@ nav a.on{color:#fff;text-decoration:underline;text-decoration-color:var(--red);t
    Without blur support the letters get a partly see-through white fill instead. */
 .hero h1{position:relative;z-index:0}
 @supports (-webkit-text-stroke:1px #fff){.hero h1{color:rgba(255,255,255,.38);-webkit-text-stroke:clamp(1px,.11vw,1.5px) #fff;paint-order:stroke fill}}
-.hero h1 .frost{position:absolute;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(var(--frost-blur,8px)) saturate(1.15);backdrop-filter:blur(var(--frost-blur,8px)) saturate(1.15);background:rgba(255,255,255,var(--frost-white,.26));-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.hero h1 .frost{position:absolute;z-index:-1;pointer-events:none;-webkit-backdrop-filter:blur(var(--frost-blur,8px)) saturate(1.15);backdrop-filter:blur(var(--frost-blur,8px)) saturate(1.15);background:rgba(255,255,255,var(--frost-white,.5));-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 @supports (-webkit-text-stroke:1px #fff) and ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.hero h1.frosted{color:transparent;-webkit-text-stroke:0}}   /* experiment: frosted letters only, no outline */
 
 /* scrolling strip of clients */

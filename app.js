@@ -144,6 +144,8 @@ function render() {
   roleBar(keep);
   TOP = (all.length && ITEMS.find(it => it.cats.includes(all[0]))) || ITEMS[0];
   fitRows();
+  buildRail();
+  spy();
   cardReels();
 }
 
@@ -537,7 +539,32 @@ function fitRows() {
 }
 const rowsOf = cards => { const m = new Map(); cards.forEach(c => { const t = c.offsetTop; m.set(t, [...(m.get(t) || []), c]); }); return [...m.values()]; };
 let fitT;
-addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fitRows, 150); });
+addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(() => { fitRows(); spy(); }, 150); });
+
+// Where am I: the section you're in lights up in the header menu and in the side rail (wide screens).
+// The rail is a copy of the menu down the left edge; it appears once you scroll past the top of the page.
+function buildRail() {
+  let rail = document.querySelector('.rail');
+  if (!rail) { rail = Object.assign(document.createElement('nav'), {className: 'rail'}); rail.setAttribute('aria-label', 'Sections'); document.body.append(rail); }
+  rail.innerHTML = [...$('nav').querySelectorAll('a')].map(a => `<a href="${a.getAttribute('href')}"><span class="t">${a.innerHTML}</span></a>`).join('');
+}
+let spyId = null, spyF = 0;
+function spy() {
+  const links = [...$('nav').querySelectorAll('a')], rail = document.querySelector('.rail');
+  const head = document.querySelector('header')?.offsetHeight || 0, line = scrollY + head + innerHeight * 0.3;
+  let id = '';
+  for (const a of links) { const el = document.getElementById(a.getAttribute('href').slice(1)); if (el && el.getBoundingClientRect().top + scrollY <= line) id = el.id; }
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && links.length) id = links[links.length - 1].getAttribute('href').slice(1);   // at the very bottom: the last one
+  const first = $('sections').getBoundingClientRect().top + scrollY;
+  if (rail) rail.classList.toggle('show', scrollY + innerHeight * 0.6 > first);
+  [...links, ...(rail ? rail.querySelectorAll('a') : [])].forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+  if (id !== spyId) {
+    spyId = id;
+    const a = links.find(x => x.classList.contains('on'));   // narrow screens: keep the lit menu item in view
+    if (a && $('nav').scrollWidth > $('nav').clientWidth) $('nav').scrollTo({left: a.offsetLeft - $('nav').clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth'});
+  }
+}
+addEventListener('scroll', () => { if (!spyF) spyF = requestAnimationFrame(() => { spyF = 0; spy(); }); }, {passive: true});
 
 // Cards in an autoplay section play their own video's clips, muted, in a shuffled loop, while they're
 // on screen. A video with no clips keeps its still thumbnail.

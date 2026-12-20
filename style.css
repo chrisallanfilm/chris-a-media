@@ -23,6 +23,18 @@ header .wrap{display:flex;align-items:center;gap:20px}
 nav{display:flex;gap:4px;overflow-x:auto;margin-left:auto;scrollbar-width:none}
 nav a{flex:none;text-decoration:none;color:#ddd5ca;font-size:14px;font-weight:600;padding:10px 12px;border-radius:999px}
 nav a:hover,nav a:focus-visible{color:#fff;background:rgba(255,255,255,.1)}
+nav a.on{color:#fff;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:2px;text-underline-offset:7px}
+/* side rail: the menu as short lines down the left edge; the current section's line is long and red; names show on hover */
+.rail{position:fixed;left:clamp(10px,1.4vw,26px);top:50%;transform:translateY(-50%);z-index:15;display:flex;flex-direction:column;gap:2px;opacity:0;pointer-events:none;transition:opacity .35s}
+.rail.show{opacity:1;pointer-events:auto}
+.rail a{display:flex;align-items:center;gap:10px;min-height:24px;text-decoration:none;color:#8a8278}
+.rail a::before{content:"";flex:none;width:14px;height:2px;border-radius:2px;background:currentColor;opacity:.55;transition:width .25s,background .25s,opacity .25s}
+.rail a .t{font:600 12px/1 Manrope,sans-serif;white-space:nowrap;padding:5px 9px;border-radius:999px;background:rgba(14,13,12,.88);opacity:0;transform:translateX(-4px);transition:opacity .2s,transform .2s;pointer-events:none}
+.rail:hover a .t,.rail a:focus-visible .t{opacity:1;transform:none}
+.rail a:hover,.rail a.on{color:#fff}
+.rail a:hover::before{width:22px;opacity:1}
+.rail a.on::before{width:28px;background:var(--red);opacity:1}
+@media(max-width:1099px){.rail{display:none}}
 
 /* hero: full screen, moving picture, giant name */
 .hero{position:relative;height:max(560px,min(100svh,940px));overflow:hidden;background:#000;isolation:isolate}

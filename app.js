@@ -290,10 +290,11 @@ function allClips() {
   return CLIPTAB ? tabClips(vim) : vim.flatMap(clipsOf);
 }
 
-// The order the clips play in, fresh on every visit. Videos take turns rather than clips, so a video
-// with lots of clips (Rescue) doesn't crowd out one with a single clip: each turn picks a video first
-// (by its weight), then the next of that video's clips. The same video never plays twice in a row, and
-// a video's clips all play once, in a random order, before any of them repeats.
+// The order the clips play in, fresh on every visit. Each turn picks a video, then the next of that
+// video's clips. By default every clip counts the same, so a video with more clips comes up more often
+// (config.js: balance 'clips'); with balance 'videos', every video gets an equal share however many clips
+// it has. Either way the weight column scales it, the same video never plays twice in a row, and a
+// video's clips all play once, in a random order, before any of them repeats.
 //   weight     work tab column. Empty = 1, 2 = twice as often, 0 = left out.
 //   max clips  work tab column. Limits how many of a video's clips are used (which ones is random).
 //   first      clips tab. A clip marked "first" opens the page (one at random if several are).
@@ -309,6 +310,7 @@ function arrange(clips, opt = {}) {
     const v = vids.get(id);
     if (c === open || v.all.length < (c.it.max || Infinity)) v.all.push(c);
   }
+  if ((S.balance || 'clips') === 'clips') vids.forEach(v => { v.w *= v.all.length; });   // every clip counts the same
   let pool = [...vids.entries()].filter(([, v]) => v.w > 0 && v.all.length);
   // Triptychs (wide screens): vertical videos don't get turns of their own; instead one shared "triptych"
   // turn shows three vertical clips side by side. It comes up a third as often as their weights add to,

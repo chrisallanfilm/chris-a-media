@@ -403,7 +403,7 @@ function reel(clips, box, fallback, info, opt = {}) {
     if (!V) return fallback();
     if (opt.single) return single(V);
     let k = 0, cur = null, nxt = null, failed = 0;
-    let LEAD = 0.25, switchAt = 0, switchEnd = 0, switchFrom = null;   // LEAD: how early (seconds) to start switching; learned from each switch
+    let LEAD = 0.1, switchAt = 0, switchEnd = 0, switchFrom = null;   // LEAD: how early (seconds) to start switching; learned from each switch
     const bad = new Set();   // clips that wouldn't load: skipped from then on
     const adv = () => { for (let i = 0; i < clips.length; i++) { k = (k + 1) % clips.length; if (!bad.has(clips[k])) return clips[k]; } return null; };
     // A slot is one clip, or a triptych: three vertical clips side by side. A triptych runs as long as its
@@ -470,7 +470,7 @@ function reel(clips, box, fallback, info, opt = {}) {
       if (switchAt) {   // how long the switch took: next time, start that much before the clip's end
         const took = (performance.now() - switchAt) / 1000;
         const over = switchFrom ? await within(switchFrom.getCurrentTime(), 300).catch(() => null) : null;
-        LEAD = Math.min(0.9, Math.max(0.08, LEAD * 0.6 + took * 0.4));
+        LEAD = Math.min(0.9, Math.max(0.03, LEAD * 0.6 + took * 0.4));
         log(`switch took ${Math.round(took * 1000)}ms${typeof over === 'number' ? `, old clip ended ${over - switchEnd >= 0 ? Math.round((over - switchEnd) * 1000) + 'ms late' : Math.round((switchEnd - over) * 1000) + 'ms early'}` : ''}; lead now ${Math.round(LEAD * 1000)}ms`);
         switchAt = 0;
       }

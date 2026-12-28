@@ -219,7 +219,8 @@ function snapRange(it, a, b) {
   const len = marks[marks.length - 1];
   const near = (t, lo, hi) => { let best = null; for (const m of marks) if (m > lo && m < hi && Math.abs(m - t) <= SNAP && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; return best ?? t; };
   a = near(a, -1, b - 1); b = near(b, a + 1, len + 1);
-  return {it, a: pad(a, marks), b: b < len && marks.includes(b) ? b - 0.08 : b, cut: true};   // end a couple of frames before a cut
+  const endCut = b < len && marks.includes(b);
+  return {it, a: pad(a, marks), b: endCut ? b - 0.08 : b, cut: true, endCut};   // end a couple of frames before a cut
 }
 function snapShot(it, t) {
   const marks = marksOf(it);
@@ -228,7 +229,8 @@ function snapShot(it, t) {
   let a = marks[i - 1], b = marks[i];
   if (b - a < 1.5 && marks[i + 1] !== undefined) b = marks[i + 1];   // too short: take the next shot too
   if (b - a > 6) { a = Math.max(a, t - 2.5); b = Math.min(b, a + 5); } // long shot: about 5 seconds around the time
-  return {it, a: pad(a, marks), b: b < marks[marks.length - 1] ? b - 0.08 : b, cut: true};
+  const endCut = b < marks[marks.length - 1] && marks.includes(b);
+  return {it, a: pad(a, marks), b: endCut ? b - 0.08 : b, cut: true, endCut};
 }
 const usable = c => c && c.b - c.a >= 1;
 const settle = c => (c.cut && (c.a += 0.05), c);   // a hair past the cut, so the last frame of the shot before it never shows
@@ -435,7 +437,15 @@ function reel(clips, box, fallback, info, opt = {}) {
         slot.done = true; clearInterval(slot.watch);
         // Keep this clip playing until the next one appears (the switch is started early enough for that);
         // only if the next one isn't loaded yet, hold this one's last frame rather than run on into the next shot.
-        if (!nxt || !nxt.settled) slot.ps.forEach(q => q.p.pause().catch(() => {}));
+        if (!nxt || !nxt.settled) {
+          // The next clip isn't loaded yet (usually after a very short clip). If this clip ends on a cut,
+          // hold its last frame rather than show the next shot; if it ends mid-shot, let it run on (for at
+          // most half a second) — a few more frames of the same shot don't show.
+          const endsOnCut = slot.c.endCut || (slot.c.tri || []).some(x => x.endCut);
+          log('next clip not loaded yet: ' + (endsOnCut ? 'holding the last frame' : 'running on'));
+          const hold = () => { if (cur === slot) slot.ps.forEach(q => q.p.pause().catch(() => {})); };
+          if (endsOnCut) hold(); else setTimeout(hold, 500);
+        }
         switchAt = performance.now(); switchEnd = slot.c.b; switchFrom = slot.p;
         go(nxt);
       };

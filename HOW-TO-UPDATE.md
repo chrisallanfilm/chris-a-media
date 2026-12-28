@@ -189,3 +189,13 @@ Optional. Add a tab named `clips` to the sheet, publish it as CSV, and paste the
 - To change how often a video comes up, use the `weight` column in the **work** tab (see above). `max clips` there limits how many of its clips are used.
 - The video must also be a row in the work tab. With `?clips` on the URL the debug log says how many clips were read.
 - If the tab is empty or can't be loaded, the old `clips` column in the work tab is used.
+
+
+## Clips skip holds by themselves
+
+You don't need exact timecodes. The cut-finder also records how much the picture moves, and each clip
+skips a frozen opening and ends just before a slow-down, settle or hold near its end (never shorter than
+1.2 seconds). Type rough times like `0:01-0:08` and the site trims the dead frames. Open the site with
+`?clips` on the end of the address to see which clips were trimmed. To turn it off, set `trimHolds: false`
+in config.js. New videos get their motion recorded on the next scan (every 3 hours, or run "Find cuts" in
+Actions).

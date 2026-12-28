@@ -27,6 +27,10 @@ window.SITE = {
   // On wide screens, vertical clips play three at a time side by side (a triptych). 0 = no vertical clips on wide screens.
   verticalMix: 1,
 
+  // Clips skip frozen moments and slow-downs at their ends, found by the cut-finder, so the reel never seems
+  // to stop. Set to false to play clips exactly as the timecodes say (still snapped to cuts).
+  trimHolds: true,
+
   // Opening-reel control tab (optional). After you add a "clips" tab to your sheet and publish it
   // (File > Share > Publish to web > that tab > CSV), paste its link between the quotes.
   // Leave it empty ('') and the clips column in the work tab is used instead.

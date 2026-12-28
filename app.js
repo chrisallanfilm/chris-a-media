@@ -233,7 +233,47 @@ function snapShot(it, t) {
   return {it, a: pad(a, marks), b: endCut ? b - 0.08 : b, cut: true, endCut};
 }
 const usable = c => c && c.b - c.a >= 1;
-const settle = c => (c.cut && (c.a += 0.05), c);   // a hair past the cut, so the last frame of the shot before it never shows
+const settle = c => (c.cut && (c.a += 0.05), trim(c));   // a hair past the cut, so the last frame of the shot before it never shows
+
+// Skips frozen moments and ease-outs at the edges of a clip, so the reel never seems to stop.
+// cuts.json keeps how much the picture moves in 0.1-second steps ('0' still, up to 'z'). Near the end
+// of a clip, a stretch of at least 0.3s that moves far less than the rest of the clip (a settle, a hold,
+// a slow-down before a cut) ends the clip just before it. A frozen opening is skipped the same way.
+// A clip is never trimmed below TRIM_MIN seconds, and an exact clip (clips tab, snap = exact) never is.
+const TRIM_MIN = 1.2, TRIM_LOOK = 1.5;
+let TRIMS = [];   // what was trimmed, shown with ?clips
+function quietAt(c) {
+  const m = CUTS[c.it.src.id] && CUTS[c.it.src.id].motion;
+  if (!m || window.SITE.trimHolds === false) return null;
+  const i0 = Math.ceil(c.a * 10), i1 = Math.min(m.length, Math.floor(c.b * 10)) - 1;
+  if (i1 - i0 < 8) return null;
+  const lv = []; for (let i = i0; i <= i1; i++) lv.push(parseInt(m[i], 36));
+  const ref = [...lv].sort((x, y) => x - y)[lv.length >> 1];
+  const quiet = v => v === 0 || v <= ref - 5;
+  return {i0, i1, lv, quiet};
+}
+function trim(c) {
+  if (!c.cut) return c;
+  const q = quietAt(c); if (!q) return c;
+  const {i0, i1, lv, quiet} = q, a0 = c.a, b0 = c.b;
+  // the opening: 0.3s or more of stillness right at the start
+  let k = 0; while (k < lv.length && quiet(lv[k])) k++;
+  if (k >= 3 && c.b - (i0 + k) / 10 >= TRIM_MIN) c.a = (i0 + k) / 10;
+  // the ending: the first quiet stretch of 0.3s or more inside the last TRIM_LOOK seconds
+  const from = Math.max(Math.ceil(c.a * 10), Math.floor((c.b - TRIM_LOOK) * 10)) - i0;
+  for (let j = Math.max(0, from); j < lv.length; j++) {
+    if (!quiet(lv[j])) continue;
+    let e = j; while (e < lv.length && quiet(lv[e])) e++;
+    if (e - j >= 3 || e === lv.length && e - j >= 2) {
+      const nb = (i0 + j) / 10;
+      if (nb - c.a >= TRIM_MIN) { c.b = nb; c.endCut = false; }
+      break;
+    }
+    j = e;
+  }
+  if (c.a !== a0 || c.b !== b0) TRIMS.push(`${c.it.title}: ${a0.toFixed(1)}-${b0.toFixed(1)} → ${c.a.toFixed(1)}-${c.b.toFixed(1)}`);
+  return c;
+}
 
 function clipsOf(it) {
   return (it.clips || '').split(/[,;]/).map(x => x.trim()).filter(Boolean).map(x => {
@@ -384,6 +424,7 @@ function reel(clips, box, fallback, info, opt = {}) {
   if (dbg) { dbg.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font:12px/1.4 monospace;background:rgba(0,0,0,.75);color:#fff;padding:6px 8px;max-width:90vw;white-space:pre'; document.body.append(dbg); }
   const log = t => { if (!dbg) return; const l = (dbg.textContent ? dbg.textContent.split('\n') : []).concat(new Date().toLocaleTimeString() + ' ' + t); dbg.textContent = l.slice(-8).join('\n'); };
   if (info) log(info);
+  if (TRIMS.length) log(TRIMS.length + ' clips trimmed to skip holds: ' + TRIMS.slice(0, 3).join('; ') + (TRIMS.length > 3 ? ' …' : ''));
   const one = c => `${c.it.title || c.it.autoTitle || c.it.src.id} ${c.a.toFixed(1)}-${c.b.toFixed(1)}`;
   const name = c => c.tri ? 'triptych: ' + c.tri.map(one).join(' | ') : one(c);
   const within = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(false), ms))]);

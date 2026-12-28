@@ -241,7 +241,7 @@ const settle = c => (c.cut && (c.a += 0.05), trim(c));   // a hair past the cut,
 // a slow-down before a cut) ends the clip just before it. A frozen opening is skipped the same way.
 // A clip is never trimmed below TRIM_MIN seconds, and an exact clip (clips tab, snap = exact) never is.
 const TRIM_MIN = 1.2, TRIM_LOOK = 1.5;
-let TRIMS = [];   // what was trimmed, shown with ?clips
+let TRIMS = new Set();   // what was trimmed, shown with ?clips
 function quietAt(c) {
   const m = CUTS[c.it.src.id] && CUTS[c.it.src.id].motion;
   if (!m || window.SITE.trimHolds === false) return null;
@@ -271,7 +271,7 @@ function trim(c) {
     }
     j = e;
   }
-  if (c.a !== a0 || c.b !== b0) TRIMS.push(`${c.it.title}: ${a0.toFixed(1)}-${b0.toFixed(1)} → ${c.a.toFixed(1)}-${c.b.toFixed(1)}`);
+  if (c.a !== a0 || c.b !== b0) TRIMS.add(`${c.it.title}: ${a0.toFixed(1)}-${b0.toFixed(1)} → ${c.a.toFixed(1)}-${c.b.toFixed(1)}`);
   return c;
 }
 
@@ -424,7 +424,7 @@ function reel(clips, box, fallback, info, opt = {}) {
   if (dbg) { dbg.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;font:12px/1.4 monospace;background:rgba(0,0,0,.75);color:#fff;padding:6px 8px;max-width:90vw;white-space:pre'; document.body.append(dbg); }
   const log = t => { if (!dbg) return; const l = (dbg.textContent ? dbg.textContent.split('\n') : []).concat(new Date().toLocaleTimeString() + ' ' + t); dbg.textContent = l.slice(-8).join('\n'); };
   if (info) log(info);
-  if (TRIMS.length) log(TRIMS.length + ' clips trimmed to skip holds: ' + TRIMS.slice(0, 3).join('; ') + (TRIMS.length > 3 ? ' …' : ''));
+  if (TRIMS.size) log(TRIMS.size + ' clips trimmed to skip holds: ' + [...TRIMS].slice(0, 3).join('; ') + (TRIMS.size > 3 ? ' …' : ''));
   const one = c => `${c.it.title || c.it.autoTitle || c.it.src.id} ${c.a.toFixed(1)}-${c.b.toFixed(1)}`;
   const name = c => c.tri ? 'triptych: ' + c.tri.map(one).join(' | ') : one(c);
   const within = (pr, ms) => Promise.race([pr, new Promise(r => setTimeout(() => r(false), ms))]);

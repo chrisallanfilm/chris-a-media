@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Finds the cuts (shot changes) in the Vimeo videos that have clips set in the work list,
-and saves them to cuts.json, so the clips behind Chris's name start and stop on real cuts.
+"""Finds the cuts (shot changes) in the Vimeo videos that have clips set in the work list, and how
+much the picture moves (so clips can skip frozen moments and ease-outs at their ends), and saves
+them to cuts.json, so the clips behind Chris's name start and stop cleanly.
 
 Run by .github/workflows/cuts.yml on GitHub. Needs ffmpeg, and a Vimeo key from Chris's own
 Vimeo account saved on GitHub as the secret VIMEO_TOKEN (scopes: public, private, video_files).
 Only videos not yet in cuts.json are looked at. Set REDO to a Vimeo number (or "all") to look again.
 """
-import csv, io, json, os, re, subprocess, sys, urllib.request
+import csv, io, json, math, os, re, subprocess, sys, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'cuts.json')
@@ -73,6 +74,29 @@ def scan(path, dur, threshold):
     return cuts
 
 
+def motion(path, dur):
+    """How much the picture changes, in 0.1-second steps: one character per step, '0' = still, up to 'z'.
+    Each step is the biggest frame-to-frame change inside it (ffmpeg's scene score), on a log scale."""
+    vf = "scale=160:-2,select='gte(scene,0)',metadata=print:key=lavfi.scene_score"
+    err = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', path, '-an', '-vf', vf, '-f', 'null', '-'],
+                         capture_output=True, text=True).stderr
+    bins = [0.0] * (int(dur * 10) + 1)
+    t = None
+    for line in err.splitlines():
+        m = re.search(r'pts_time:\s*([\d.]+)', line)
+        if m:
+            t = float(m.group(1)); continue
+        m = re.search(r'lavfi\.scene_score=([\d.eE+-]+)', line)
+        if m and t is not None:
+            i = min(len(bins) - 1, int(t * 10))
+            bins[i] = max(bins[i], float(m.group(1)))
+    digits = '0123456789abcdefghijklmnopqrstuvwxyz'
+    def level(v):
+        if v <= 0: return 0
+        return max(0, min(35, round((math.log10(v) + 4) * 8)))   # 0.0001 -> 0, 0.001 -> 8, 0.01 -> 16, 0.1 -> 24, 1 -> 32
+    return ''.join(digits[level(v)] for v in bins)
+
+
 def find_cuts(path):
     dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path],
                                capture_output=True, text=True).stdout.strip() or 0)
@@ -86,14 +110,14 @@ def find_cuts(path):
         print(f'   few cuts ({len(cuts)} in {dur:.0f}s), looked again at {t}: {len(finer)}')
         if len(finer) > len(cuts):
             cuts = finer
-    return round(dur, 2), cuts
+    return round(dur, 2), cuts, motion(path, dur)
 
 
 def main():
     data = json.load(open(OUT)) if os.path.exists(OUT) else {}
     redo = (os.environ.get('REDO') or '').strip()
     vids = videos()
-    todo = [v for v in vids if v not in data or redo == 'all' or v in re.split(r'[\s,]+', redo)]
+    todo = [v for v in vids if v not in data or 'motion' not in data[v] or redo == 'all' or v in re.split(r'[\s,]+', redo)]
     print(f'{len(vids)} videos with clips, {len(todo)} to look at')
     if todo and not TOKEN:
         print('No VIMEO_TOKEN secret yet, so nothing to do. See HOW-TO-UPDATE.md.')
@@ -101,13 +125,13 @@ def main():
     failed = 0
     for vid in todo:
         try:
-            dur, cuts = find_cuts(source(vid))
+            dur, cuts, mo = find_cuts(source(vid))
         except Exception as e:
             print(vid, 'could not be read:', e); failed += 1; continue
         if not dur:
             print(vid, 'could not be read'); failed += 1; continue
-        data[vid] = {'length': dur, 'cuts': cuts}
-        print(vid, f'{len(cuts)} cuts in {dur:.0f}s')
+        data[vid] = {'length': dur, 'cuts': cuts, 'motion': mo}
+        print(vid, f'{len(cuts)} cuts in {dur:.0f}s, motion recorded')
     with open(OUT, 'w') as f:
         json.dump(dict(sorted(data.items())), f, indent=1)
         f.write('\n')

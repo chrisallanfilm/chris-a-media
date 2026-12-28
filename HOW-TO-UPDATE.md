@@ -183,9 +183,8 @@ Optional. Add a tab named `clips` to the sheet, publish it as CSV, and paste the
 - Every other clip plays in a fresh random order each visit. If several rows say `first`, one of them is picked.
 - **Vertical videos** (TikToks etc. uploaded to Vimeo) work too. On phones every clip plays full-screen. On computers,
   vertical clips play three at a time side by side (a triptych), each from a different video, mixed in with the wide clips.
-  A triptych lasts as long as its shortest clip. To get more or fewer triptychs, change `verticalMix` in `config.js`
-  (2 = twice as many, 0 = none on computers). With fewer than 3 vertical clips, computers leave them out.
-- A clip doesn't play again until at least 8 other clips have played (change the number at `clipGap` in `config.js`).
+  A triptych lasts as long as its shortest clip. To leave vertical clips out on computers, set `verticalMix` in `config.js` to 0. With fewer than 3 vertical clips, computers leave them out.
+- Like a deck of cards: every clip plays once, shuffled, before any clip plays again. The same video never plays twice in a row.
 - Videos take turns, not clips: a video with 10 clips comes up about as often as one with a single clip, and its clips rotate. The same video never plays twice in a row.
 - To change how often a video comes up, use the `weight` column in the **work** tab (see above). `max clips` there limits how many of its clips are used.
 - The video must also be a row in the work tab. With `?clips` on the URL the debug log says how many clips were read.

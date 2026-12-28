@@ -290,12 +290,11 @@ function allClips() {
   return CLIPTAB ? tabClips(vim) : vim.flatMap(clipsOf);
 }
 
-// The order the clips play in, fresh on every visit. Each turn picks a video, then the next of that
-// video's clips. By default every clip counts the same, so a video with more clips comes up more often
-// (config.js: balance 'clips'); with balance 'videos', every video gets an equal share however many clips
-// it has. Either way the weight column scales it, the same video never plays twice in a row, and a
-// video's clips all play once, in a random order, before any of them repeats.
-//   weight     work tab column. Empty = 1, 2 = twice as often, 0 = left out.
+// The order the clips play in, fresh on every visit. Like a deck of cards: every clip plays once, in a
+// shuffled order, before any clip plays again; then the deck is reshuffled. The same video never plays
+// twice in a row (when there's another one to play). On wide screens, vertical clips play three at a time
+// as triptychs, each clip still once per round.
+//   weight     work tab column. Empty = 1. 2 = each clip twice per round, 0.5 = in about half the rounds, 0 = left out.
 //   max clips  work tab column. Limits how many of a video's clips are used (which ones is random).
 //   first      clips tab. A clip marked "first" opens the page (one at random if several are).
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -306,76 +305,65 @@ function arrange(clips, opt = {}) {
   const vids = new Map();
   for (const c of clips) {
     const id = c.it.src.id;
-    if (!vids.has(id)) vids.set(id, {w: c.it.weight ?? 1, all: [], bag: []});
+    if (!vids.has(id)) vids.set(id, {w: c.it.weight ?? 1, all: []});
     const v = vids.get(id);
     if (c === open || v.all.length < (c.it.max || Infinity)) v.all.push(c);
   }
-  if ((S.balance || 'clips') === 'clips') vids.forEach(v => { v.w *= v.all.length; });   // every clip counts the same
-  let pool = [...vids.entries()].filter(([, v]) => v.w > 0 && v.all.length);
-  // Triptychs (wide screens): vertical videos don't get turns of their own; instead one shared "triptych"
-  // turn shows three vertical clips side by side. It comes up a third as often as their weights add to,
-  // since each triptych shows three of them (config.js: verticalMix scales it). Needs 3+ vertical clips;
-  // with fewer, vertical videos are left out on wide screens.
   const isVc = c => !!(c.it.vert || c.it.src.v);
-  let verts = [];
-  if (opt.tri) {
-    verts = pool.filter(([, v]) => isVc(v.all[0]));
-    pool = pool.filter(([, v]) => !isVc(v.all[0]));
-    const vn = verts.reduce((t, [, v]) => t + v.all.length, 0);
-    if (vn >= 3) pool.push(['__tri', {w: verts.reduce((t, [, v]) => t + v.w, 0) / 3 * (S.verticalMix ?? 1), all: [], bag: [], tri: true}]);
-    else verts = [];
-    if (open && isVc(open)) open = null;
-  }
-  if (!pool.length) return open ? [open] : [];
-  if (pool.length === 1 && pool[0][1].all.length === 1 && !pool[0][1].tri) return pool[0][1].all;
-  // A clip doesn't come back until at least GAP other clips have played (config.js: clipGap). The gap is
-  // kept to under half the clips there are, so the order still shuffles when there aren't many.
-  const uniq = pool.reduce((t, [, v]) => t + v.all.length, 0) + verts.reduce((t, [, v]) => t + v.all.length, 0);
-  const GAP = Math.max(uniq > 1 ? 1 : 0, Math.min(S.clipGap ?? 8, Math.floor((uniq - 1) / 2)));
-  const out = [], seen = new Map();   // clip -> where it last played in out
-  const recent = c => seen.has(c) && out.length - seen.get(c) <= GAP;
-  // Next clip of a video: from a shuffled bag (every clip once before any repeats), skipping recent ones.
-  const peek = v => { if (!v.bag.length) v.bag = shuffle(v.all.slice()); for (let i = v.bag.length - 1; i >= 0; i--) if (!recent(v.bag[i])) return v.bag[i]; return null; };
-  const take = (v, c) => { const i = v.bag.indexOf(c); if (i >= 0) v.bag.splice(i, 1); seen.set(c, out.length); out.push(c); };
-  const oldest = v => v.all.reduce((x, c) => (seen.get(c) ?? -1) < (seen.get(x) ?? -1) ? c : x);
-  let last = null;
-  if (open && vids.get(open.it.src.id).w > 0) {
-    const v = vids.get(open.it.src.id);
-    v.bag = shuffle(v.all.slice()); take(v, open); last = open.it.src.id;
-  }
-  // How many vertical videos have a clip free of the gap right now.
-  const triFree = () => verts.filter(([, v]) => peek(v)).length >= 3 ? 3 : verts.reduce((t, [, v]) => t + v.all.filter(c => !recent(c)).length, 0);
-  // Three vertical clips, from three different videos when there are enough, chosen by weight.
-  const triptych = relax => {
-    const picked = [], used = new Set();
-    for (let k = 0; k < 3; k++) {
-      let cand = verts.filter(([id, v]) => !used.has(id) && peek(v));
-      if (!cand.length) cand = verts.filter(([, v]) => v.all.some(c => !recent(c) && !picked.includes(c)));
-      if (!cand.length) cand = verts;
-      let r = Math.random() * cand.reduce((t, [, v]) => t + v.w, 0), o = cand[cand.length - 1];
-      for (const x of cand) if ((r -= x[1].w) < 0) { o = x; break; }
-      const [id, v] = o;
-      let c = peek(v);
-      if (!c || picked.includes(c)) c = v.all.filter(x => !picked.includes(x)).sort((x, y) => (seen.get(x) ?? -1) - (seen.get(y) ?? -1))[0] || v.all[0];
-      const i = v.bag.indexOf(c); if (i >= 0) v.bag.splice(i, 1);
-      picked.push(c); used.add(id);
+  const live = [...vids.values()].filter(v => v.w > 0 && v.all.length);
+  const allVert = live.flatMap(v => v.all).filter(isVc);
+  const tri = !!opt.tri && allVert.length >= 3 && (S.verticalMix ?? 1) > 0;   // too few vertical clips: wide screens leave them out
+  const leaveOut = c => opt.tri && isVc(c) && !tri;
+  if (open && (leaveOut(open) || (tri && isVc(open)))) open = null;
+  // One round of the deck: every clip (weight-many copies), vertical ones grouped into triptychs.
+  const round = () => {
+    const items = [];
+    for (const v of live) {
+      const n = v.w >= 1 ? Math.round(v.w) : (Math.random() < v.w ? 1 : 0);
+      for (const c of v.all) if (!leaveOut(c)) for (let i = 0; i < n; i++) items.push(c);
     }
-    picked.forEach(c => seen.set(c, out.length));
-    out.push({tri: picked, it: picked[0].it, a: 0, b: Math.min(...picked.map(c => c.b - c.a))});
+    if (!tri) return items;
+    const vert = shuffle(items.filter(isVc)), groups = [];
+    while (vert.length) {
+      const g = [vert.shift()];
+      while (g.length < 3) {
+        let i = vert.findIndex(c => !g.some(x => x.it.src.id === c.it.src.id));   // three different videos where possible
+        if (i < 0 && vert.length) i = 0;
+        if (i >= 0) { g.push(vert.splice(i, 1)[0]); continue; }
+        const extra = shuffle(allVert.filter(c => !g.includes(c)))[0];   // the round's last one or two: borrow to make three
+        if (!extra) break;
+        g.push(extra);
+      }
+      if (g.length === 3) groups.push({tri: g, it: g[0].it, a: 0, b: Math.min(...g.map(c => c.b - c.a))});
+    }
+    return items.filter(c => !isVc(c)).concat(groups);
   };
-  const n = Math.max(120, uniq * 6);   // long enough that the loop rarely comes round; it repeats after this
-  while (out.length < n) {
-    const other = pool.length > 1 ? pool.filter(([id]) => id !== last) : pool;
-    let opts = other.filter(([, v]) => v.tri ? triFree() >= 3 : peek(v));
-    const relax = !opts.length;   // nothing is free of the gap (only happens with very few clips): play the longest-unplayed
-    if (relax) opts = other;
-    let r = Math.random() * opts.reduce((t, [, v]) => t + v.w, 0), pick = opts[opts.length - 1];
-    for (const o of opts) if ((r -= o[1].w) < 0) { pick = o; break; }
-    const v = pick[1];
-    if (v.tri) triptych(relax); else take(v, relax ? oldest(v) : peek(v));
-    last = pick[0];
+  // Never the same video twice in a row (with a single video, never the same clip twice in a row).
+  const one = live.length === 1 && !tri;
+  const key = x => x.tri ? '__tri' : one ? x : x.it.src.id;
+  const out = [];
+  let last = null;
+  if (open) { out.push(open); last = key(open); }
+  const total = round().length || 1;
+  const n = Math.max(120, total * 3);   // a few rounds; after these the whole list repeats
+  for (let r = 0; out.length < n && r < 100; r++) {
+    const deck = shuffle(round());
+    if (r === 0 && open) { const i = deck.indexOf(open); if (i >= 0) deck.splice(i, 1); }
+    if (!deck.length) break;
+    if (deck.length === 1 && !out.length) return deck;
+    while (deck.length) {
+      // pick a video at random, the ones with the most clips left in this round more likely, so a video
+      // with many clips is spread through the round rather than left bunched up at its end
+      const left = new Map(); deck.forEach(x => left.set(key(x), (left.get(key(x)) || 0) + 1));
+      const ids = [...left.keys()].filter(id => id !== last), pool = ids.length ? ids : [...left.keys()];
+      const wt = id => left.get(id) ** 2;
+      let r = Math.random() * pool.reduce((t, id) => t + wt(id), 0), id = pool[pool.length - 1];
+      for (const x of pool) if ((r -= wt(x)) < 0) { id = x; break; }
+      const x = deck.splice(deck.findIndex(y => key(y) === id), 1)[0];
+      out.push(x); last = key(x);
+    }
   }
-  out.unique = new Set(out).size;
+  out.unique = new Set(out.flatMap(x => x.tri || [x])).size;
   return out;
 }
 

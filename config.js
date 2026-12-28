@@ -24,13 +24,7 @@ window.SITE = {
   // clients.csv from this folder instead.
   clients: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTfVg1i1UvRMwy18rodeYz4B-upl4YruNcPz4EztXtny_DaQiOWLp1HOSo4tWASUTMLJ66Zd7Hn_b8F/pub?gid=289245784&single=true&output=csv',
 
-  // Clips behind your name: a clip doesn't play again until at least this many other clips have played.
-  clipGap: 8,
-  // How often each video comes up behind your name: 'clips' = in proportion to how many clips it has
-  // (every clip counts the same); 'videos' = every video an equal share, however many clips it has.
-  balance: 'clips',
-  // On wide screens, vertical clips play three at a time side by side. 1 = they get their fair share of
-  // the reel; 2 = twice as many triptychs; 0.5 = half; 0 = no vertical clips on wide screens.
+  // On wide screens, vertical clips play three at a time side by side (a triptych). 0 = no vertical clips on wide screens.
   verticalMix: 1,
 
   // Opening-reel control tab (optional). After you add a "clips" tab to your sheet and publish it

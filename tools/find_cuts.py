@@ -12,6 +12,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'cuts.json')
 TOKEN = (os.environ.get('VIMEO_TOKEN') or '').strip()
 THRESHOLD = float(os.environ.get('THRESHOLD') or 0.3)  # how big a change in picture counts as a cut
+FINE = float(os.environ.get('FINE') or 0.1)            # the most sensitive it goes when a video seems to have too few cuts
 
 
 def work_rows():
@@ -61,16 +62,30 @@ def source(vid):
     raise RuntimeError('Vimeo gave no file or stream for this video')
 
 
-def find_cuts(path):
-    dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path],
-                               capture_output=True, text=True).stdout.strip() or 0)
-    vf = f"scale=320:-2,select='gt(scene,{THRESHOLD})',showinfo"
+def scan(path, dur, threshold):
+    vf = f"scale=320:-2,select='gt(scene,{threshold})',showinfo"
     err = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', path, '-an', '-vf', vf, '-f', 'null', '-'],
                          capture_output=True, text=True).stderr
     cuts = []
     for t in sorted(float(x) for x in re.findall(r'pts_time:\s*([\d.]+)', err)):
         if 0.3 < t < dur - 0.3 and (not cuts or t - cuts[-1] > 0.4):
             cuts.append(round(t, 2))
+    return cuts
+
+
+def find_cuts(path):
+    dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path],
+                               capture_output=True, text=True).stdout.strip() or 0)
+    cuts = scan(path, dur, THRESHOLD)
+    # Few cuts for the length (motion graphics, or similar-looking AI shots) usually means cuts were missed:
+    # look again, more sensitively, down to FINE, until there is about one cut every 6 seconds.
+    t = THRESHOLD
+    while len(cuts) < dur / 6 and t > FINE + 1e-9:
+        t = max(FINE, round(t - 0.08, 2))
+        finer = scan(path, dur, t)
+        print(f'   few cuts ({len(cuts)} in {dur:.0f}s), looked again at {t}: {len(finer)}')
+        if len(finer) > len(cuts):
+            cuts = finer
     return round(dur, 2), cuts
 
 

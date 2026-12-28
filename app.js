@@ -461,8 +461,15 @@ function reel(clips, box, fallback, info, opt = {}) {
       // diagnostics for ?clips: buffering, and the picture not moving while it should be playing
       if (dbg) {
         slot.ps.forEach(q => { q.p.on('bufferstart', () => cur === slot && log('BUFFERING ' + one(q.x))); q.p.on('bufferend', () => cur === slot && log('buffer ok ' + one(q.x))); });
-        let lastT = -1, lastAt = 0;
-        slot.p.on('timeupdate', d => { const now = performance.now(); if (lastAt && d.seconds - lastT < 0.05 && now - lastAt > 300 && cur === slot) log(`STALL ${Math.round(now - lastAt)}ms at ${d.seconds.toFixed(2)}s in ${one(slot.c)}`); lastT = d.seconds; lastAt = now; });
+        let lastT = -1, since = 0, reported = false;
+        const poll = setInterval(async () => {
+          if (stale() || slot.done || !slot.v.isConnected) return clearInterval(poll);
+          if (cur !== slot) return;
+          const t = await slot.p.getCurrentTime().catch(() => null), now = performance.now();
+          if (t === null) return;
+          if (Math.abs(t - lastT) > 0.01) { if (reported) log(`moving again after ${Math.round(now - since)}ms`); lastT = t; since = now; reported = false; }
+          else if (since && now - since > 300 && !reported) { log(`STALL at ${t.toFixed(2)}s in ${one(slot.c)}`); reported = true; }
+        }, 100);
       }
       // If the clip stops moving or runs well past its end, move on anyway.
       const t0 = Date.now(), span = (slot.c.b - slot.c.a) * 1000;

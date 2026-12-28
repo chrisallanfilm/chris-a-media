@@ -219,7 +219,7 @@ function snapRange(it, a, b) {
   const len = marks[marks.length - 1];
   const near = (t, lo, hi) => { let best = null; for (const m of marks) if (m > lo && m < hi && Math.abs(m - t) <= SNAP && (best === null || Math.abs(m - t) < Math.abs(best - t))) best = m; return best ?? t; };
   a = near(a, -1, b - 1); b = near(b, a + 1, len + 1);
-  return {it, a: pad(a, marks), b, cut: true};
+  return {it, a: pad(a, marks), b: b < len && marks.includes(b) ? b - 0.08 : b, cut: true};   // end a couple of frames before a cut
 }
 function snapShot(it, t) {
   const marks = marksOf(it);
@@ -228,7 +228,7 @@ function snapShot(it, t) {
   let a = marks[i - 1], b = marks[i];
   if (b - a < 1.5 && marks[i + 1] !== undefined) b = marks[i + 1];   // too short: take the next shot too
   if (b - a > 6) { a = Math.max(a, t - 2.5); b = Math.min(b, a + 5); } // long shot: about 5 seconds around the time
-  return {it, a: pad(a, marks), b, cut: true};
+  return {it, a: pad(a, marks), b: b < marks[marks.length - 1] ? b - 0.08 : b, cut: true};
 }
 const usable = c => c && c.b - c.a >= 1;
 const settle = c => (c.cut && (c.a += 0.05), c);   // a hair past the cut, so the last frame of the shot before it never shows
@@ -403,6 +403,7 @@ function reel(clips, box, fallback, info, opt = {}) {
     if (!V) return fallback();
     if (opt.single) return single(V);
     let k = 0, cur = null, nxt = null, failed = 0;
+    let LEAD = 0.25, switchAt = 0, switchEnd = 0, switchFrom = null;   // LEAD: how early (seconds) to start switching; learned from each switch
     const bad = new Set();   // clips that wouldn't load: skipped from then on
     const adv = () => { for (let i = 0; i < clips.length; i++) { k = (k + 1) % clips.length; if (!bad.has(clips[k])) return clips[k]; } return null; };
     // A slot is one clip, or a triptych: three vertical clips side by side. A triptych runs as long as its
@@ -444,7 +445,10 @@ function reel(clips, box, fallback, info, opt = {}) {
         if (slot.done || cur !== slot) return;
         if (clips.length === 1) { slot.p.setCurrentTime(slot.c.a).catch(() => {}); return; }
         slot.done = true; clearInterval(slot.watch);
-        slot.ps.forEach(q => q.p.pause().catch(() => {}));   // freeze on this clip's last frame until the next one shows, rather than run on into the next shot
+        // Keep this clip playing until the next one appears (the switch is started early enough for that);
+        // only if the next one isn't loaded yet, hold this one's last frame rather than run on into the next shot.
+        if (!nxt || !nxt.settled) slot.ps.forEach(q => q.p.pause().catch(() => {}));
+        switchAt = performance.now(); switchEnd = slot.c.b; switchFrom = slot.p;
         go(nxt);
       };
       // The player reports its time only a few times a second, so near the end of the clip a timer is set
@@ -452,8 +456,8 @@ function reel(clips, box, fallback, info, opt = {}) {
       slot.p.on('timeupdate', d => {
         last = Date.now();
         const left = slot.c.b - d.seconds;
-        if (left <= 0.06) return next();
-        if (left < 1 && !timer) timer = setTimeout(next, Math.max(0, (left - 0.12) * 1000));
+        if (left <= 0.03) return next();
+        if (left < 1.5 && !timer) timer = setTimeout(next, Math.max(0, (left - LEAD) * 1000));
       });
       slot.p.on('ended', next);
       // If the clip stops moving or runs well past its end, move on anyway.
@@ -462,7 +466,15 @@ function reel(clips, box, fallback, info, opt = {}) {
       if (!slot.settled) await Promise.all(slot.ps.map(q => q.p.setCurrentTime(q.x.a).catch(() => {})));   // a clip loaded ahead is already parked on its first frame
       await Promise.all(slot.ps.map(q => q.p.play().catch(() => {})));
       if (stale()) return [slot, old].forEach(x => x && drop(x));
-      slot.v.classList.add('on'); log('playing ' + name(slot.c));
+      slot.v.classList.add('on');
+      if (switchAt) {   // how long the switch took: next time, start that much before the clip's end
+        const took = (performance.now() - switchAt) / 1000;
+        const over = switchFrom ? await within(switchFrom.getCurrentTime(), 300).catch(() => null) : null;
+        LEAD = Math.min(0.9, Math.max(0.08, LEAD * 0.6 + took * 0.4));
+        log(`switch took ${Math.round(took * 1000)}ms${typeof over === 'number' ? `, old clip ended ${over - switchEnd >= 0 ? Math.round((over - switchEnd) * 1000) + 'ms late' : Math.round((switchEnd - over) * 1000) + 'ms early'}` : ''}; lead now ${Math.round(LEAD * 1000)}ms`);
+        switchAt = 0;
+      }
+      log('playing ' + name(slot.c));
       if (old) requestAnimationFrame(() => drop(old));
       if (clips.length > 1) { const c = adv(); nxt = c && c !== slot.orig ? prep(c) : null; }
     };

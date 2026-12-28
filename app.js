@@ -458,6 +458,12 @@ function reel(clips, box, fallback, info, opt = {}) {
         if (left < 1.5 && !timer) timer = setTimeout(next, Math.max(0, (left - LEAD) * 1000));
       });
       slot.p.on('ended', next);
+      // diagnostics for ?clips: buffering, and the picture not moving while it should be playing
+      if (dbg) {
+        slot.ps.forEach(q => { q.p.on('bufferstart', () => cur === slot && log('BUFFERING ' + one(q.x))); q.p.on('bufferend', () => cur === slot && log('buffer ok ' + one(q.x))); });
+        let lastT = -1, lastAt = 0;
+        slot.p.on('timeupdate', d => { const now = performance.now(); if (lastAt && d.seconds - lastT < 0.05 && now - lastAt > 300 && cur === slot) log(`STALL ${Math.round(now - lastAt)}ms at ${d.seconds.toFixed(2)}s in ${one(slot.c)}`); lastT = d.seconds; lastAt = now; });
+      }
       // If the clip stops moving or runs well past its end, move on anyway.
       const t0 = Date.now(), span = (slot.c.b - slot.c.a) * 1000;
       slot.watch = setInterval(() => { if (stale()) return [slot, nxt].forEach(x => x && drop(x)); if (Date.now() - last > 6000 || Date.now() - t0 > span + 8000) next(); }, 1000);

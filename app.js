@@ -911,6 +911,28 @@ function shut(fromHistory = false) {
 $('dlg').addEventListener('close', () => shut());
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg')) shut(); });
 // Back / Forward: close the video, or open the one in the address.
+// A link to a section (chris-a.media/#tiktoks). The sections are only drawn once the list has loaded,
+// after the browser has looked for them, so the page jumps there itself, and keeps the section in place
+// for a few seconds while thumbnails above it load and change the page's height. Any scrolling by the
+// visitor stops it. Matching ignores case and spacing, so #TikToks, #tik-toks and #tiktok all work.
+function jumpToHash() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (!h || h.includes('/')) return;
+  const want = slug(h).replace(/-/g, '');
+  const ids = [...document.querySelectorAll('section[id]')].map(e => e.id);
+  const id = ids.find(i => i.replace(/-/g, '') === want) || ids.find(i => i.replace(/-/g, '').replace(/s$/, '') === want.replace(/s$/, ''));
+  const el = id && document.getElementById(id);
+  if (!el) return;
+  if (id !== h) history.replaceState(history.state, '', '#' + id);
+  const go = () => { const e = document.getElementById(id); if (!e) return; const t = e.getBoundingClientRect().top + scrollY - 72; if (Math.abs(scrollY - t) > 2) scrollTo({top: t, behavior: 'auto'}); };
+  go();
+  let left = 40;   // about 4 seconds
+  const stop = () => { left = 0; ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(e => removeEventListener(e, stop)); };
+  ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(e => addEventListener(e, stop, {passive: true}));
+  const tick = () => { if (left-- <= 0) return stop(); go(); setTimeout(tick, 100); };
+  setTimeout(tick, 100);
+}
+
 const fromHash = () => {
   const m = location.hash.match(/^#watch\/(.+)$/), d = $('dlg');
   const i = m ? ITEMS.findIndex(it => slug(name(it)) === decodeURIComponent(m[1])) : -1;
@@ -1008,6 +1030,7 @@ async function sections(get) {
   if (r0) ROLE = decodeURIComponent(r0[1]);   // a shared link to one role
   render();
   if (location.hash.startsWith('#watch/')) fromHash();   // a shared link to one video opens it
+  else jumpToHash();                                     // a shared link to one section scrolls to it
   // Start the clips behind your name right away; they only need the links, not each video's details.
   CUTS = await cuts;
   CLIPTAB = await tab;

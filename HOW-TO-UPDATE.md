@@ -199,3 +199,12 @@ skips a frozen opening and ends just before a slow-down, settle or hold near its
 `?clips` on the end of the address to see which clips were trimmed. To turn it off, set `trimHolds: false`
 in config.js. New videos get their motion recorded on the next scan (every 3 hours, or run "Find cuts" in
 Actions).
+
+
+## Links to one section
+
+Add `#` and the section's name to the address to send someone straight to that section:
+`chris-a.media/#tiktoks`, `chris-a.media/#featured-work`, `chris-a.media/#ai-work`. Spaces become dashes
+and `&` becomes `and` (`#commercial-and-branded`), but the site forgives case, missing dashes and a
+missing or extra s. `#about` and `#contact` work too. Clicking a section in the menu at the top shows
+its link in the address bar, ready to copy.
